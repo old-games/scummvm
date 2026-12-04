@@ -1,11 +1,11 @@
 # Сборка ScummVM OG (форк old-games) под Windows, Linux, macOS и Android.
-# Артефакты — на каждый push в og / ru/* / ci/* и на PR в og,
-# релиз на GitHub — на тег og-ГГГГММДД.
+# Артефакты — на PR в og (ветки ru/*, ci/* собираются только через PR, можно черновой)
+# и на push в og; релиз на GitHub — на тег og-ГГГГММДД.
 name: OG build
 
 on:
   push:
-    branches: [og, 'ru/**', 'ci/**']
+    branches: [og]
     tags: ['og-*']
   pull_request:
     branches: [og]
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  # push в ветку и PR из неё — одна группа: сборка PR отменяет сборку push, двойной работы нет
+  # Новый push в ветку PR отменяет её предыдущую сборку
   group: og-build-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
