@@ -110,7 +110,7 @@ public abstract class ScummVM implements SurfaceHolder.Callback,
 	/** @noinspection unused */ @Keep
 	abstract protected void setWindowCaption(String caption);
 	/** @noinspection unused */ @Keep
-	abstract protected void showVirtualKeyboard(boolean enable);
+	abstract protected void showVirtualKeyboard(boolean enable, boolean russianLayout);
 	/** @noinspection unused */ @Keep
 	abstract protected void showOnScreenControls(int enableMask);
 	/** @noinspection unused */ @Keep

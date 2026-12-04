@@ -62,6 +62,7 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
@@ -159,6 +160,7 @@ public class ScummVMActivity extends Activity {
 
 	public View _screenKeyboard = null;
 	private boolean keyboardWithoutTextInputShown = false;
+	private boolean _russianKeyboardLayout = false;
 
 	private InputMethodManager _inputManager = null;
 
@@ -176,10 +178,10 @@ public class ScummVMActivity extends Activity {
 
 	private final int[][] TextInputKeyboardList =
 	{
-		{ 0, R.xml.qwerty },
-		{ 0, R.xml.qwerty_shift },
-		{ 0, R.xml.qwerty_alt },
-		{ 0, R.xml.qwerty_alt_shift }
+		{ 0, R.xml.qwerty, R.xml.qwerty_ru },
+		{ 0, R.xml.qwerty_shift, R.xml.qwerty_ru_shift },
+		{ 0, R.xml.qwerty_alt, R.xml.qwerty_alt },
+		{ 0, R.xml.qwerty_alt_shift, R.xml.qwerty_alt_shift }
 	};
 
 	@Override
@@ -205,6 +207,26 @@ public class ScummVMActivity extends Activity {
 
 	public boolean isKeyboardOverlayShown() {
 		return keyboardWithoutTextInputShown;
+	}
+
+	// Russian on-screen keyboard: maps the Android keycode of a letter key (the
+	// Latin key in the same place on a PC keyboard, JCUKEN layout) to the Russian
+	// letter, so that the letter can be sent along with the keycode
+	private static final String RUSSIAN_KEYS_LATIN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`";
+	private static final String RUSSIAN_KEYS_CYRILLIC = "йцукенгшщзхъфывапролджэячсмитьбюё";
+
+	static int russianCharForKeyCode(int keyCode, boolean upper) {
+		final KeyCharacterMap m = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD);
+		int latin = m.get(keyCode, 0);
+		if (latin == 0) {
+			return 0;
+		}
+		int idx = RUSSIAN_KEYS_LATIN.indexOf((char)latin);
+		if (idx < 0) {
+			return 0;
+		}
+		char c = RUSSIAN_KEYS_CYRILLIC.charAt(idx);
+		return upper ? Character.toUpperCase(c) : c;
 	}
 
 	public void showScreenKeyboardWithoutTextInputField(final int keyboard) {
@@ -333,7 +355,7 @@ public class ScummVMActivity extends Activity {
 									// or pressing one of the special keyboard keys that change the layout (eg "123...")
 									//
 									int idx = (shift ? 1 : 0) + (alt ? 2 : 0);
-									setKeyboard(new CustomKeyboard(ScummVMActivity.this, TextInputKeyboardList[idx][keyboard]));
+									setKeyboard(new CustomKeyboard(ScummVMActivity.this, TextInputKeyboardList[idx][keyboard == 1 && _russianKeyboardLayout ? 2 : keyboard]));
 									setPreviewEnabled(false);
 									setProximityCorrectionEnabled(false);
 
@@ -453,6 +475,16 @@ public class ScummVMActivity extends Activity {
 										compiledMetaState |= KeyEvent.META_SHIFT_LEFT_ON;
 									}
 
+									if (keyboard == 1 && _russianKeyboardLayout && !builtinKeyboard.alt) {
+										int ru = russianCharForKeyCode(key, builtinKeyboard.shift);
+										if (ru != 0) {
+											_scummvm.pushEvent(ScummVMEvents.JE_KEY, KeyEvent.ACTION_UP, key, ru,
+												compiledMetaState, 0, 0);
+											builtinKeyboard.resetEventAndTimestamps();
+											return;
+										}
+									}
+
  									// The repeat argument (int) is:
 									// A repeat count for down events (> 0 if this is after the  initial down)
 									// or event count for multiple events.
@@ -485,7 +517,19 @@ public class ScummVMActivity extends Activity {
 									}
 								}
 
-								public void onText(CharSequence p1) {}
+								public void onText(CharSequence text) {
+								// Send literal Unicode text instead of translating the key label
+								// to a US-layout Android key code.
+								if (text == null) return;
+								for (int i = 0; i < text.length(); ) {
+									int cp = Character.codePointAt(text, i);
+									// Push the character directly (no key code): games that accept
+									// Unicode text get it as the event's ascii value
+									_scummvm.pushEvent(ScummVMEvents.JE_KEY, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_UNKNOWN, cp, 0, 0, 0);
+									_scummvm.pushEvent(ScummVMEvents.JE_KEY, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_UNKNOWN, cp, 0, 0, 0);
+									i += Character.charCount(cp);
+								}
+							}
 
 								// TODO - "Swipe" behavior does not seem to work currently. Should we support it?
 								public void swipeLeft() {
@@ -519,6 +563,17 @@ public class ScummVMActivity extends Activity {
 										key -= 100000;
 										compiledMetaState |= KeyEvent.META_SHIFT_LEFT_ON;
 									}
+									// Russian layout: send the Russian letter together with the keycode,
+									// so games get the letter directly (no need to switch charset)
+									if (keyboard == 1 && _russianKeyboardLayout && !builtinKeyboard.alt) {
+										int ru = russianCharForKeyCode(key, builtinKeyboard.shift);
+										if (ru != 0) {
+											_scummvm.pushEvent(ScummVMEvents.JE_KEY, KeyEvent.ACTION_DOWN, key, ru,
+												compiledMetaState, builtinKeyboard.mKeyRepeatedCount, 0);
+											return;
+										}
+									}
+
 									// update the eventTime after the above check for first time "hit"
 									KeyEvent compiledKeyEvent = new KeyEvent(builtinKeyboard.mEventPressTime,
 										SystemClock.uptimeMillis(),
@@ -822,7 +877,8 @@ public class ScummVMActivity extends Activity {
 		}
 
 		@Override
-		protected void showVirtualKeyboard(final boolean enable) {
+		protected void showVirtualKeyboard(final boolean enable, final boolean russianLayout) {
+			_russianKeyboardLayout = russianLayout;
 			runOnUiThread(new Runnable() {
 				public void run() {
 					//showKeyboard(enable);

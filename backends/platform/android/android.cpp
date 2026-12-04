@@ -648,7 +648,7 @@ void OSystem_Android::setFeatureState(Feature f, bool enable) {
 
 	switch (f) {
 	case kFeatureVirtualKeyboard:
-		JNI::showVirtualKeyboard(enable);
+		JNI::showVirtualKeyboard(enable, ConfMan.get("android_keyboard_layout", ConfMan.getActiveDomainName()) == "russian");
 		break;
 	default:
 		ModularGraphicsBackend::setFeatureState(f, enable);
