@@ -15,7 +15,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: og-build-${{ github.event.pull_request.number || github.ref }}
+  # push в ветку и PR из неё — одна группа: сборка PR отменяет сборку push, двойной работы нет
+  group: og-build-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 env:
