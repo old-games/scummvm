@@ -213,10 +213,14 @@ jobs:
     needs: version
     runs-on: ubuntu-latest
     # Тулчейн официального buildbot ScummVM (NDK + лицензии SDK, остальное SDK скачивает gradle).
-    # Пока debug-APK (как daily buildbot): подписан одноразовым ключом, пакет org.scummvm.scummvm.debug —
-    # ставится рядом с официальным ScummVM, но обновление поверх предыдущей сборки не встанет.
+    # Пакет ru.oldgames.scummvm («ScummVM OG») ставится рядом с официальным ScummVM.
+    # Release-APK подписывается ключом old-games из секретов; без секретов (PR из чужих форков) —
+    # debug-APK ru.oldgames.scummvm.debug с одноразовым ключом.
     container: scummvm/dockerized-toolchains:android
     env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE != '' }}
+      # Отпечаток сертификата old-games (keytool -list -v), сверяется после подписи
+      CERT_SHA256: d1bde6519e985e78ef9bc11a9cf3a746e3788121e9e264d1fb7c405bee55cd4c
       ANDROID_TOOLCHAIN: /opt/android/ndk/toolchains/llvm/prebuilt/linux-x86_64
       CXX: ccache /opt/android/ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang++
       PKG_CONFIG_LIBDIR: /opt/android/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/21/pkgconfig
@@ -249,7 +253,35 @@ jobs:
         with:
           path: .ccache
           key: ccache-android-arm64-${{ github.sha }}
-      - name: APK
+      - name: Android version
+        # versionCode растёт с каждой сборкой, чтобы новая ставилась поверх предыдущей
+        run: |
+          make android_project/build.gradle
+          base=$(sed -n 's/^[[:space:]]*versionCode \([0-9]*\).*/\1/p' android_project/build.gradle)
+          sed -i -e "s/^\([[:space:]]*versionCode \).*/\1$((base + GITHUB_RUN_NUMBER))/" \
+            -e 's/^\([[:space:]]*versionName "[^"]*\)"/\1-${{ needs.version.outputs.name }}"/' \
+            android_project/build.gradle
+          grep -E 'applicationId|versionCode|versionName' android_project/build.gradle
+      - name: APK (release, signed)
+        if: env.HAS_KEY == 'true'
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          make androidrelease VER_REV='${{ needs.version.outputs.rev }}'
+          bt=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/og.p12"
+          "$bt/zipalign" -p -f 4 ScummVM-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          mkdir -p out
+          apk="out/scummvm-${{ needs.version.outputs.name }}-android-arm64-v8a.apk"
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/og.p12" --ks-pass env:KS_PASS \
+            --ks-key-alias "$KS_ALIAS" --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          rm -f "$RUNNER_TEMP/og.p12" "$RUNNER_TEMP/aligned.apk"
+          "$bt/apksigner" verify --print-certs "$apk" | tee certs.txt
+          grep -qi "SHA-256 digest: $CERT_SHA256" certs.txt
+      - name: APK (debug, without old-games key)
+        if: env.HAS_KEY != 'true'
         run: |
           make androiddistdebug VER_REV='${{ needs.version.outputs.rev }}'
           mkdir -p out
