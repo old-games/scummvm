@@ -1,0 +1,54 @@
+# Синхронизация с официальным ScummVM:
+# 1) master форка обновляется до scummvm/scummvm master (свои коммиты в master не делаем);
+# 2) если в og чего-то из master нет — открывается PR master → og (один, он сам
+#    обновляется с каждым новым коммитом master). На нём проходит OG build;
+#    мержить ТОЛЬКО «Create a merge commit», не squash и не rebase.
+#
+# Нужен секрет OG_SYNC_TOKEN: токен с правами Contents RW, Pull requests RW,
+# Workflows RW (ScummVM меняет свои .github/workflows — GITHUB_TOKEN такое пушить
+# не может) и Actions R. PR, открытый этим токеном, запускает OG build, а открытый
+# GITHUB_TOKEN — нет.
+name: OG sync upstream
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.OG_SYNC_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Update master from scummvm/scummvm
+        run: gh api -X POST "repos/$REPO/merge-upstream" -f branch=master --jq .message
+
+      - name: Open PR master -> og
+        run: |
+          ahead=$(gh api "repos/$REPO/compare/og...master" --jq .ahead_by)
+          echo "В master новых коммитов относительно og: $ahead"
+          [ "$ahead" -gt 0 ] || exit 0
+          pr=$(gh pr list -R "$REPO" --base og --head master --state open --json url --jq '.[0].url')
+          if [ -n "$pr" ]; then
+            echo "PR уже открыт: $pr"
+            exit 0
+          fi
+          gh pr create -R "$REPO" --base og --head master \
+            --title "Синхронизация с ScummVM master ($(date -u +%F))" \
+            --body "Автоматический PR: изменения официального ScummVM. Мержить только «Create a merge commit». Если есть конфликт — ветка sync/ГГГГММДД от og, git merge master, разрешить, PR в og."
+
+      - name: Check that only og-* workflows are active
+        # Новые workflow ScummVM после синхронизации появятся включёнными — их надо выключить
+        # вручную (Actions → workflow → «…» → Disable workflow)
+        continue-on-error: true
+        run: |
+          active=$(gh workflow list -R "$REPO" --all --json path,state \
+            --jq '.[] | select(.state == "active") | .path' | grep -v '/og-' || true)
+          if [ -n "$active" ]; then
+            echo "::warning::Включены workflow не из форка: $active"
+          fi

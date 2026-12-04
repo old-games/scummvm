@@ -1,0 +1,227 @@
+# Сборка ScummVM OG (форк old-games) под Windows, Linux и macOS.
+# Артефакты — на каждый push в og / ru/* / ci/* и на PR в og,
+# релиз на GitHub — на тег og-ГГГГММДД.
+name: OG build
+
+on:
+  push:
+    branches: [og, 'ru/**', 'ci/**']
+    tags: ['og-*']
+  pull_request:
+    branches: [og]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: og-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CONFIGURE_FLAGS: --enable-optimizations --enable-all-engines
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      rev: ${{ steps.v.outputs.rev }}
+      name: ${{ steps.v.outputs.name }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            name="$GITHUB_REF_NAME"
+          else
+            name="og.${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          fi
+          # Дописывается к версии ScummVM: 2026.4.1git-og.12-abc1234
+          echo "rev=-${name}" >> "$GITHUB_OUTPUT"
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: Linux x86_64 (AppImage)
+    needs: version
+    # Старая Ubuntu — старый glibc, AppImage запустится на большем числе систем
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            liba52-dev libcurl4-openssl-dev libfaad-dev libflac-dev libfluidsynth-dev \
+            libfreetype-dev libfribidi-dev libgif-dev libjpeg-turbo8-dev libmad0-dev \
+            libmikmod-dev libmpeg2-4-dev libogg-dev libpng-dev libsdl2-dev libsdl2-net-dev \
+            libtheora-dev libvorbis-dev libvpx-dev zlib1g-dev
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: linux-x86_64
+          max-size: 2G
+      - name: Configure
+        run: CXX='ccache g++' ./configure --prefix=/usr $CONFIGURE_FLAGS --disable-gtk --disable-tts
+      - name: Build
+        run: make -j$(nproc) VER_REV='${{ needs.version.outputs.rev }}'
+      - name: AppImage
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/linuxdeploy" \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/linuxdeploy"
+          APPIMAGE_EXTRACT_AND_RUN=1 make appimage LINUXDEPLOY="$RUNNER_TEMP/linuxdeploy" \
+            VER_REV='${{ needs.version.outputs.rev }}'
+          mkdir -p out
+          mv ./*.AppImage "out/scummvm-${{ needs.version.outputs.name }}-linux-x86_64.AppImage"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scummvm-${{ needs.version.outputs.name }}-linux-x86_64
+          path: out/*.AppImage
+          if-no-files-found: error
+
+  windows:
+    name: Windows x86_64
+    needs: version
+    runs-on: ubuntu-latest
+    # Тулчейн MXE официального buildbot ScummVM (кросс-компиляция MinGW, статическая сборка)
+    container: scummvm/dockerized-toolchains:mxe
+    env:
+      TARGET: x86_64-w64-mingw32.static
+      CXX: ccache /opt/mxe/bin/x86_64-w64-mingw32.static-c++
+      STRIP: /opt/mxe/bin/x86_64-w64-mingw32.static-strip
+      STRINGS: /opt/mxe/bin/x86_64-w64-mingw32.static-strings
+      PKG_CONFIG_LIBDIR: /opt/mxe/x86_64-w64-mingw32.static/lib/pkgconfig
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ccache zip
+          echo "/opt/mxe/x86_64-w64-mingw32.static/bin" >> "$GITHUB_PATH"
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-windows-x86_64-${{ github.sha }}
+          restore-keys: ccache-windows-x86_64-
+      - name: Configure
+        run: ./configure --host=$TARGET $CONFIGURE_FLAGS
+      - name: Build
+        run: |
+          ccache -M 2G
+          make -j$(nproc) VER_REV='${{ needs.version.outputs.rev }}'
+          ccache -s
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .ccache
+          key: ccache-windows-x86_64-${{ github.sha }}
+      - name: Package
+        run: |
+          "$STRIP" scummvm.exe
+          make win32dist-mingw DESTDIR=win32dist-mingw VER_REV='${{ needs.version.outputs.rev }}'
+          name="scummvm-${{ needs.version.outputs.name }}-windows-x86_64"
+          mkdir -p out
+          mv win32dist-mingw "out/$name"
+          (cd out && zip -qr9 "$name.zip" "$name")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scummvm-${{ needs.version.outputs.name }}-windows-x86_64
+          path: out/*.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS arm64
+    needs: version
+    # Библиотеки Homebrew собраны под версию macOS раннера — она и будет минимальной
+    runs-on: macos-14
+    env:
+      SDL2_VERSION: 2.32.10
+      SDL2_PREFIX: ${{ github.workspace }}/../sdl2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        # sdl2 из Homebrew — это sdl2-compat поверх SDL3 (SDL3 грузится через dlopen
+        # и не попадёт в .app), поэтому настоящий SDL2 собираем сами ниже
+        run: |
+          brew install a52dec faad2 flac fluid-synth freetype fribidi giflib jpeg mad \
+            libmikmod libmpeg2 libogg libpng libvorbis libvpx theora dylibbundler
+      - id: sdl2cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.SDL2_PREFIX }}
+          key: sdl2-${{ env.SDL2_VERSION }}-macos-14-arm64
+      - name: Build SDL2
+        if: steps.sdl2cache.outputs.cache-hit != 'true'
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz" | tar xz
+          cmake -S "SDL2-$SDL2_VERSION" -B sdl2-build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$SDL2_PREFIX" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DSDL_TEST=OFF -DSDL_STATIC=OFF
+          cmake --build sdl2-build -j3
+          cmake --install sdl2-build
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: macos-arm64
+          max-size: 2G
+      - name: Configure
+        run: |
+          export PKG_CONFIG_PATH="$SDL2_PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+          CXX='ccache clang++' ./configure $CONFIGURE_FLAGS --with-sdl-prefix="$SDL2_PREFIX" \
+            --disable-sdlnet --disable-osx-dock-plugin
+      - name: Build
+        run: make -j$(sysctl -n hw.ncpu) VER_REV='${{ needs.version.outputs.rev }}'
+      - name: Bundle
+        run: |
+          # bundle-pack ждёт статический scummvm-static; кладём обычный и докладываем dylib сами
+          cp scummvm scummvm-static
+          make bundle-pack VER_REV='${{ needs.version.outputs.rev }}'
+          dylibbundler -od -b -x ScummVM.app/Contents/MacOS/scummvm \
+            -d ScummVM.app/Contents/libs/ -p @executable_path/../libs/ \
+            -s "$SDL2_PREFIX/lib"
+          codesign -s - --deep --force ScummVM.app
+          name="scummvm-${{ needs.version.outputs.name }}-macos-arm64"
+          mkdir -p out dmg
+          cp -R ScummVM.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "ScummVM OG" -srcfolder dmg -ov -format UDZO "out/$name.dmg"
+      - name: Check bundled libraries
+        run: |
+          # Всё, кроме системных библиотек, должно лежать внутри .app
+          ! otool -L ScummVM.app/Contents/MacOS/scummvm ScummVM.app/Contents/libs/*.dylib \
+            | grep -E '^\s+/(opt|usr/local|Users)/'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scummvm-${{ needs.version.outputs.name }}-macos-arm64
+          path: out/*.dmg
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    if: github.ref_type == 'tag'
+    needs: [version, linux, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l dist
+          gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" \
+            --title "ScummVM OG $GITHUB_REF_NAME" --generate-notes
