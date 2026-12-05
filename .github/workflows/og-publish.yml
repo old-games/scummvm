@@ -1,0 +1,143 @@
+# Тестовые сборки PR в Releases (пре-релизы), чтобы тестеры качали без входа на GitHub
+# (артефакты сборок GitHub отдаёт только вошедшим в аккаунт).
+#
+# Включается меткой `publish` на PR в og:
+# - повесили метку — публикуется последняя успешная сборка PR (без пересборки);
+# - пока метка висит, каждая новая успешная сборка PR заменяет пре-релиз;
+# - метку сняли или PR закрыт/смержен — пре-релиз и его тег удаляются.
+# У PR один пре-релиз: тег test-pr<номер>-<версия сборки>, например test-pr4-og.17-febfb73.
+name: OG publish test build
+
+on:
+  workflow_run:
+    workflows: [OG build]
+    types: [completed]
+  pull_request:
+    branches: [og]
+    types: [labeled, unlabeled, closed]
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: og-publish-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+  LABEL: publish
+
+jobs:
+  publish:
+    name: Publish pre-release
+    if: >-
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.event == 'pull_request'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.head_repository.full_name == github.repository)
+      || (github.event_name == 'pull_request'
+        && github.event.action == 'labeled'
+        && github.event.label.name == 'publish'
+        && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find PR and build
+        id: find
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            branch=$(jq -r .workflow_run.head_branch "$GITHUB_EVENT_PATH")
+            sha=$(jq -r .workflow_run.head_sha "$GITHUB_EVENT_PATH")
+            run=$(jq -r .workflow_run.id "$GITHUB_EVENT_PATH")
+            pr=$(gh pr list -R "$REPO" --base og --head "$branch" --state open \
+              --json number,labels --jq ".[] | select(any(.labels[]; .name == \"$LABEL\")) | .number" | head -n1)
+            if [ -z "$pr" ]; then
+              echo "Нет открытого PR из $branch с меткой $LABEL — публиковать нечего"
+              exit 0
+            fi
+          else
+            branch=$(jq -r .pull_request.head.ref "$GITHUB_EVENT_PATH")
+            sha=$(jq -r .pull_request.head.sha "$GITHUB_EVENT_PATH")
+            pr=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
+            run=$(gh run list -R "$REPO" --workflow og-build.yml --branch "$branch" --event pull_request \
+              --status success --limit 20 --json databaseId,headSha \
+              --jq "[.[] | select(.headSha == \"$sha\")][0].databaseId // empty")
+            if [ -z "$run" ]; then
+              echo "::notice::Успешной сборки последнего коммита PR #$pr ещё нет — пре-релиз появится, когда она закончится"
+              exit 0
+            fi
+          fi
+          echo "PR #$pr, ветка $branch, коммит $sha, сборка $run"
+          {
+            echo "pr=$pr"
+            echo "branch=$branch"
+            echo "sha=$sha"
+            echo "run=$run"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Download build
+        if: steps.find.outputs.run != ''
+        env:
+          RUN: ${{ steps.find.outputs.run }}
+        run: |
+          gh run download "$RUN" -R "$REPO" -D dist
+          find dist -type f -exec ls -l {} +
+
+      - name: Create pre-release
+        if: steps.find.outputs.run != ''
+        env:
+          PR: ${{ steps.find.outputs.pr }}
+          BRANCH: ${{ steps.find.outputs.branch }}
+          SHA: ${{ steps.find.outputs.sha }}
+          RUN: ${{ steps.find.outputs.run }}
+        run: |
+          # Версия сборки — из имени артефакта: scummvm-og.17-febfb73-android-arm64-v8a
+          first=$(ls dist | head -n1)
+          name=$(echo "$first" | sed -E 's/^scummvm-(og\.[0-9]+-[0-9a-f]+)-.*/\1/')
+          case "$name" in og.*) ;; *) echo "::error::Не понял версию из $first"; exit 1 ;; esac
+          tag="test-pr$PR-$name"
+          title=$(gh pr view "$PR" -R "$REPO" --json title --jq .title)
+
+          # Старые пре-релизы этого PR — долой (остаётся только последний)
+          gh release list -R "$REPO" --limit 200 --json tagName \
+            --jq ".[].tagName | select(startswith(\"test-pr$PR-\"))" |
+          while read -r old; do
+            gh release delete "$old" -R "$REPO" --yes --cleanup-tag
+          done
+
+          notes=$(cat <<EOF
+          Тестовая сборка PR #$PR «$title» (ветка \`$BRANCH\`), версия \`$name\`.
+
+          Только для проверки, не для общего использования. Пре-релиз заменяется при каждой новой сборке PR и удаляется, когда PR закрыт.
+
+          - Windows — zip, распаковать и запустить scummvm.exe
+          - Linux — AppImage (chmod +x)
+          - macOS — dmg, Apple Silicon, macOS 15+; сборка не подписана: правый клик по ScummVM.app → «Открыть»
+          - Android — APK «ScummVM OG» (arm64-v8a), ставится поверх предыдущей сборки OG
+
+          Сборка: $GITHUB_SERVER_URL/$REPO/actions/runs/$RUN
+          EOF
+          )
+          gh release create "$tag" dist/*/* -R "$REPO" --prerelease --target "$SHA" \
+            --title "Тест: PR #$PR — $title ($name)" --notes "$notes"
+
+  cleanup:
+    name: Remove pre-release
+    if: >-
+      github.event_name == 'pull_request'
+      && (github.event.action == 'closed'
+        || (github.event.action == 'unlabeled' && github.event.label.name == 'publish'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete pre-releases of the PR
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh release list -R "$REPO" --limit 200 --json tagName \
+            --jq ".[].tagName | select(startswith(\"test-pr$PR-\"))" |
+          while read -r old; do
+            echo "Удаляю $old"
+            gh release delete "$old" -R "$REPO" --yes --cleanup-tag
+          done
