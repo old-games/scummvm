@@ -38,8 +38,9 @@ static const char *worldMainMenuButtons[] = {
 	"Start a New Game\nLoad a Saved Game\nCredits\nOther Options\n",	// English
 	"Neues Spiel\nSpielstand laden\nCredits\nWeitere Optionen\n",		// German
 	"Nouvelle Partie\nCharger une Partie\nCredits\nOptions\n",			// French
-	"Partida nueva\nCargar una partida\nCr\44ditos\nOtras opciones\n"	// Spanish
-	// No Russian or Chinese versions exist
+	"Partida nueva\nCargar una partida\nCr\44ditos\nOtras opciones\n",	// Spanish
+	"",																	// Russian (texts of the buttons not known yet)
+	""																	// Chinese (no version exists)
 };
 
 static const char *worldOtherOptionsButtons[] = {
