@@ -380,9 +380,10 @@ Common::Error GobEngine::run() {
 	case Common::RU_RUS:
 		if (_gameType == kGameTypeWoodruff || _gameType == kGameTypeBargon)
 			_global->_language = kLanguageBritish;
-		else if(_gameType == kGameTypeGob1)
+		else if (_gameType == kGameTypeGob1 && isCD())
+			// The Russian CD versions use the German (Goblins 1) and Spanish (Goblins 3) text slots
 			_global->_language = kLanguageGerman;
-		else if(_gameType == kGameTypeGob3)
+		else if (_gameType == kGameTypeGob3 && isCD())
 			_global->_language = kLanguageSpanish;
 		else
 			_global->_language = kLanguageFrench;
