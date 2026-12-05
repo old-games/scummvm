@@ -32,6 +32,7 @@ namespace Xeen {
 
 Screen::Screen(XeenEngine *vm) : _vm(vm) {
 	_fadeIn = false;
+	_scrollRolledUp = false;
 	create(SCREEN_WIDTH, SCREEN_HEIGHT);
 	Common::fill(&_tempPalette[0], &_tempPalette[PALETTE_SIZE], 0);
 	Common::fill(&_mainPalette[0], &_mainPalette[PALETTE_SIZE], 0);
@@ -170,6 +171,8 @@ bool Screen::doScroll(bool rollUp, bool fadeInFlag) {
 	const int SCROLL_R[8] = { 165, 171, 198, 218, 228, 245, 264, 281 };
 
 	if (_vm->_files->_ccNum) {
+		// No scroll animation on the Dark Side
+		_scrollRolledUp = false;
 		if (fadeInFlag)
 			screen.fadeIn(2);
 		return _vm->shouldExit();
@@ -249,6 +252,7 @@ bool Screen::doScroll(bool rollUp, bool fadeInFlag) {
 		screen.restoreBackground();
 	}
 	screen.update();
+	_scrollRolledUp = rollUp;
 
 	// Free resources
 	for (int i = 0; i < 4; ++i)
