@@ -1,8 +1,10 @@
 # Синхронизация с официальным ScummVM:
 # 1) master форка обновляется до scummvm/scummvm master (свои коммиты в master не делаем);
 # 2) если в og чего-то из master нет — открывается PR master → og (один, он сам
-#    обновляется с каждым новым коммитом master). На нём проходит OG build;
-#    мержить ТОЛЬКО «Create a merge commit», не squash и не rebase.
+#    обновляется с каждым новым коммитом master) с auto-merge через merge commit:
+#    сборка OG build зелёная — PR вливается сам. Руками — только конфликты и упавшие
+#    сборки. Мержить ТОЛЬКО «Create a merge commit», не squash и не rebase.
+#    Нужна настройка Settings → General → Pull Requests → Allow auto-merge.
 #
 # Нужен секрет OG_SYNC_TOKEN: токен с правами Contents RW, Pull requests RW,
 # Workflows RW (ScummVM меняет свои .github/workflows — GITHUB_TOKEN такое пушить
@@ -36,11 +38,14 @@ jobs:
           pr=$(gh pr list -R "$REPO" --base og --head master --state open --json url --jq '.[0].url')
           if [ -n "$pr" ]; then
             echo "PR уже открыт: $pr"
-            exit 0
+          else
+            pr=$(gh pr create -R "$REPO" --base og --head master \
+              --title "Синхронизация с ScummVM master ($(date -u +%F))" \
+              --body "Автоматический PR: изменения официального ScummVM. Вливается сам (auto-merge, merge commit), когда сборка зелёная. Руками мержить только «Create a merge commit». Если есть конфликт — ветка sync/ГГГГММДД от og, git merge master, разрешить, PR в og.")
+            echo "Открыт PR: $pr"
           fi
-          gh pr create -R "$REPO" --base og --head master \
-            --title "Синхронизация с ScummVM master ($(date -u +%F))" \
-            --body "Автоматический PR: изменения официального ScummVM. Мержить только «Create a merge commit». Если есть конфликт — ветка sync/ГГГГММДД от og, git merge master, разрешить, PR в og."
+          # При конфликте auto-merge не включится — это видно по предупреждению и по самому PR
+          gh pr merge "$pr" --merge --auto || echo "::warning::Не удалось включить auto-merge для $pr (конфликт или выключена настройка Allow auto-merge)"
 
       - name: Check that only og-* workflows are active
         # Новые workflow ScummVM после синхронизации появятся включёнными — их надо выключить

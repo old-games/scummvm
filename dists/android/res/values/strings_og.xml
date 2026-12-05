@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ScummVM OG (форк old-games.ru): название приложения для release-сборки -->
+<resources>
+	<string name="app_name_og" translatable="false">ScummVM OG</string>
+</resources>
