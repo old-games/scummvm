@@ -183,7 +183,10 @@ void MainMenuContainer::execute() {
 	events.setCursor(0);
 	events.showCursor();
 
-	screen.doScroll(true, false);
+	// The Clouds of Xeen intro and endings already end with the scroll rolled
+	// up, so it is rolled up here only when coming from elsewhere (the game)
+	if (!screen._scrollRolledUp)
+		screen.doScroll(true, false);
 
 	if (_dialog) {
 		_dialog->_ttsVoiceText = true;
