@@ -161,16 +161,9 @@ int Input::getString(Common::String &line, uint maxLen, int maxWidth, bool isNum
 				}
 			} else {
 				if (!isNumeric) {
-					if (line.empty() || line.hasSuffix(" ")) {
-						if(nonEnToLower(keyState.ascii)>=0xE0){
-						  line += nonEnToLower(keyState.ascii) - 80;
-						}
-						else{
-						  line += nonEnToLower(keyState.ascii) - 32;
-						}
-					} else {
-						line += nonEnToLower(keyState.ascii);
-					}
+					// Capitalized at the start of words, as for the other letters
+					byte ch = (byte)nonEnToLower(keyState.ascii);
+					line += (char)((line.empty() || line.hasSuffix(" ")) ? cp866ToUpper(ch) : ch);
 				} else {
 					line += keyState.ascii;
 				}
@@ -269,34 +262,26 @@ int StringInput::show(XeenEngine *vm, bool type, const Common::String &msg1,
 	return result;
 }
 
-void toLowercase_my(Common::String *s) {
-	uint32 sz = s->size();
-	unsigned char *buf = (unsigned char*)s->begin();
-
-	uint32 i = 0;
-	for ( ; i < sz; ++i) {
-		unsigned char ch = buf[i];
-		if (ch >=0x90 && ch < 0xA0)
-		{
-			unsigned char newCh = ch+80;
-			buf[i] = newCh;
-		}
-		else if (ch >=0x80 && ch < 0x90)
-		{
-			unsigned char newCh = ch+32;
-			buf[i] = newCh;
-		}
-
+/**
+ * Lowercases the Russian (CP866) letters of a string
+ */
+static void cp866ToLower(Common::String &s) {
+	for (uint i = 0; i < s.size(); ++i) {
+		byte ch = (byte)s[i];
+		if (ch >= 0x80 && ch <= 0x8F)			// А-П -> а-п
+			s.setChar((char)(ch + 0x20), i);
+		else if (ch >= 0x90 && ch <= 0x9F)		// Р-Я -> р-я
+			s.setChar((char)(ch + 0x50), i);
 	}
 }
 
 /**
  * Lowercases a Russian (CP866) string and replaces "ё" with "е", so that
- * mirror destinations match however they are typed
+ * mirror destinations and answers match however they are typed
  */
-static Common::String normalizeRussianMirrorName(const Common::String &name) {
+static Common::String normalizeRussianText(const Common::String &name) {
 	Common::String result = name;
-	toLowercase_my(&result);
+	cp866ToLower(result);
 	result.toLowercase();
 	for (uint i = 0; i < result.size(); ++i) {
 		if ((byte)result[i] == 0xF0 || (byte)result[i] == 0xF1)
@@ -343,10 +328,21 @@ int StringInput::execute(bool type, const Common::String &expected,
 			scriptsMsg.toLowercase();
 			if (scriptsMsg == "iieeeoeeeouie")
 				scriptsMsg = "iieeeoeeaouie";
+			Common::String expectedAnswer = expected;
+
+			if (Common::RU_RUS == g_vm->getLanguage()) {
+				// Russian letters are capitalized at the start of every word as they are
+				// typed, but some answers in the game data have lowercase words (the
+				// wolf password in Clouds of Xeen), and toLowercase() only handles
+				// Latin letters
+				line = normalizeRussianText(line);
+				scriptsMsg = normalizeRussianText(scriptsMsg);
+				expectedAnswer = normalizeRussianText(expected);
+			}
 
 			if (line == scriptsMsg) {
 				result = true;
-			} else if (!line.compareToIgnoreCase(expected)) {
+			} else if (!line.compareToIgnoreCase(expectedAnswer)) {
 				result = (opcode == 55) ? -1 : 1;
 			}
 		} else {
@@ -371,14 +367,14 @@ int StringInput::execute(bool type, const Common::String &expected,
 			// resources rather than in xeenmirr.txt. This applies both to Clouds
 			// of Xeen alone and to the Clouds side of World of Xeen
 			if (Common::RU_RUS == g_vm->getLanguage() && !files._ccNum) {
-				Common::String name = normalizeRussianMirrorName(line);
+				Common::String name = normalizeRussianText(line);
 
 				for (uint idx = 0; idx < 59 && !result; ++idx) {
-					if (name == normalizeRussianMirrorName(Res.CLOUDS_MIRROR_LOCATIONS[idx]))
+					if (name == normalizeRussianText(Res.CLOUDS_MIRROR_LOCATIONS[idx]))
 						result = idx + 1;
 				}
 				for (uint idx = 0; idx < ARRAYSIZE(RUSSIAN_MIRROR_ALIASES) && !result; ++idx) {
-					if (name == normalizeRussianMirrorName(RUSSIAN_MIRROR_ALIASES[idx]._name))
+					if (name == normalizeRussianText(RUSSIAN_MIRROR_ALIASES[idx]._name))
 						result = RUSSIAN_MIRROR_ALIASES[idx]._index;
 				}
 
