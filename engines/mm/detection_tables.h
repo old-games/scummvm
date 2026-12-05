@@ -253,7 +253,55 @@ static const MightAndMagicGameDescription GAME_DESCRIPTIONS[] = {
 	},
 
 	{
-		// Darkside of Xeen, Russian fan-translation
+		// Clouds of Xeen, Russian fan-translation (same xeen.cc as in World of Xeen)
+		{
+			"cloudsofxeen",
+			nullptr,
+			AD_ENTRY1s("xeen.cc", "b05c003d1032fd6e898ba0e22248a4a8", 13418174),
+			Common::RU_RUS,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO_XEEN
+		},
+		GType_Clouds,
+		0
+	},
+
+	{
+		// Darkside of Xeen, Russian fan-translation (same dark.cc as in World of Xeen)
+		{
+			"darksideofxeen",
+			nullptr,
+			AD_ENTRY1s("dark.cc", "df9377c58140bea3e21e9099b7ab9158", 11260666),
+			Common::RU_RUS,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO_XEEN
+		},
+		GType_DarkSide,
+		0
+	},
+
+	{
+		// World of Xeen, Russian fan-translation
+		{
+			"worldofxeen",
+			nullptr,
+			AD_ENTRY2s("dark.cc", "df9377c58140bea3e21e9099b7ab9158", 11260666,
+					   "xeen.cc", "b05c003d1032fd6e898ba0e22248a4a8", 13418174),
+			Common::RU_RUS,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO_XEEN
+		},
+		GType_WorldOfXeen,
+		0
+	},
+
+	// TODO: interim test versions of the Russian translation, remove before
+	// sending upstream
+	{
+		// Darkside of Xeen, Russian fan-translation (interim test version)
 		{
 			"darksideofxeen",
 			nullptr,
@@ -268,7 +316,7 @@ static const MightAndMagicGameDescription GAME_DESCRIPTIONS[] = {
 	},
 
 	{
-		// World of Xeen, Russian fan-translation
+		// World of Xeen, Russian fan-translation (interim test version)
 		{
 			"worldofxeen",
 			nullptr,
