@@ -1,0 +1,68 @@
+# Перезапуск OG build, если задача так и не получила раннер GitHub.
+#
+# С ноября 2026 у GitHub не хватает раннеров macOS arm64: задача ~15 минут ждёт в очереди
+# и отменяется, не выполнив ни одного шага (аннотация «The job was not acquired by Runner
+# of type hosted even after multiple attempts»). Падает обязательная проверка macOS —
+# не вливается PR синхронизации, а сборка по тегу не создаёт релиз.
+#
+# Перезапускаются только упавшие задачи («Re-run failed jobs», вместе с зависящими от них,
+# например GitHub Release) и только если ВСЕ упавшие задачи — без единого шага и с этой
+# аннотацией. Настоящие ошибки сборки не трогаем. Не больше 3 перезапусков на запуск
+# (считаются и ручные). Код из PR не запускается — только запросы к API.
+#
+# workflow_run берётся из ветки по умолчанию (og): правки этого файла действуют после мержа.
+name: OG retry without runner
+
+on:
+  workflow_run:
+    workflows: [OG build]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+concurrency:
+  group: og-retry-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: Re-run jobs without runner
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      # Первая попытка + 3 перезапуска
+      MAX_ATTEMPTS: 4
+    steps:
+      - name: Check failed jobs and re-run
+        run: |
+          echo "Сборка $GITHUB_SERVER_URL/$REPO/actions/runs/$RUN_ID, попытка $ATTEMPT"
+          # Упавшие задачи этой попытки: id, число выполненных шагов, имя
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+                  | [.id, (.steps | length), .name] | @tsv')
+          if [ -z "$failed" ]; then
+            echo "Упавших задач нет — перезапускать нечего"
+            exit 0
+          fi
+          while IFS=$'\t' read -r id steps name; do
+            if [ "$steps" -eq 0 ] && gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message' </dev/null |
+                grep -q 'not acquired by Runner'; then
+              echo "$name: раннер не получен"
+            else
+              echo "$name: упала или отменена не из-за раннера (шагов: $steps) — не перезапускаем"
+              exit 0
+            fi
+          done <<< "$failed"
+
+          if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+            echo "::warning::Раннер так и не получен (попыток: $ATTEMPT) — перезапустите позже вручную (Re-run failed jobs)"
+            exit 1
+          fi
+          echo "Все упавшие задачи остались без раннера — перезапуск (будет попытка $((ATTEMPT + 1)))"
+          gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
