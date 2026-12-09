@@ -22,10 +22,16 @@
 #ifndef NGI_SCENEOBJECTS_H
 #define NGI_SCENEOBJECTS_H
 
+#include "common/array.h"
+#include "common/hashmap.h"
+#include "common/ptr.h"
+#include "common/str.h"
+
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
 #include "ngi/statics.h"
 #include "ngi/vector2.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -46,7 +52,8 @@ class Motion8Grid;
 class Selection : public GameObject {
 public:
 	Selection();
-	Selection(Scene *arg2);
+	/** CSelection::CSelection (124508) */
+	explicit Selection(Scene *scene);
 	Selection(Scene *arg2, int arg3, uint32 *arg4);
 	~Selection() override {}
 	int getTexture(); // 1243CA
@@ -60,10 +67,19 @@ public:
 	int unloadTexture(); // 1244B8
 	void blurTexture(); // 124810
 	void recreateTexture(); // 12486E
-	float init(void *arg2); // 124904
-	int getXmlData(int *arg2, int arg3); // 1249D0
-	bool setXmlData(void *arg2); // 1249D8
+	/** CSelection::Init (124904) */
+	void init(const XmlNode &node) override;
+	/** CSelection::GetXmlData (1249D0) and SetXmlData (1249D8) are CVisibleObject's */
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
 	void *update(uint32 arg2); // 1249E0
+
+	/** CSelection +120: the picture it glows around; +124..+136: the color; +140, +144, +148 */
+	int _parent = 0;
+	XmlColor _color;
+	int _radius = 0;
+	float _intensity = 1.0f;
+	float _sigma = 0.0f;
 };
 
 /** Android CHitregionObject: XML HITREGION: the clickable region of an object */
@@ -79,9 +95,11 @@ public:
 	bool hit(float x, float y) const; // 104D64
 	Vector2 getCenter() const; // 104DD4
 	void renderDbg(float arg2, float arg3); // 104E1C
-	void init(const Common::StringMap &values); // 104EDC
+	/** CHitregionObject::Init (104EDC): CGObject::Init, the four margins and the type */
+	void init(const XmlNode &node);
 
 	GameObject *_owner = nullptr;
+	bool _serializable = true;
 	float _left = 0;
 	float _top = 0;
 	float _right = 0;
@@ -111,14 +129,16 @@ class MoveAniObject : public AniObject {
 public:
 	MoveAniObject();
 	MoveAniObject(MoveAniObject *arg2, uint32 arg3);
-	MoveAniObject(Scene *arg2);
+	/** CMoveAniObject::CMoveAniObject (112148) */
+	explicit MoveAniObject(Scene *scene);
 	MoveAniObject(AniObject *arg2, uint32 arg3);
 	~MoveAniObject() override {}
 	MoveAniObject *centr(int arg2); // 1117B0
 	int setXY(int arg2, int arg3, bool arg4); // 111848
 	MoveAniObject *getXY(int arg2); // 111C58
 	int move(uint32 arg2); // 111C80
-	int init(void *arg2); // 1123F4
+	/** CMoveAniObject::Init (1123F4): CAniObject::Init */
+	void init(const XmlNode &node) override;
 	int update(); // 112438
 };
 
@@ -126,12 +146,14 @@ public:
 class MoveLineAniObject : public MoveAniObject {
 public:
 	MoveLineAniObject();
-	MoveLineAniObject(Scene *arg2);
+	/** CMoveLineAniObject::CMoveLineAniObject (1121F8) */
+	explicit MoveLineAniObject(Scene *scene);
 	~MoveLineAniObject() override {}
 	void changeTraekt(); // 1115D8
 	int changeLine(int arg2, int arg3, int arg4, int arg5, char arg6); // 111B40
 	int move(uint32 arg2); // 111D28
-	int init(void *arg2); // 1123FC
+	/** CMoveLineAniObject::Init (1123FC): CMoveAniObject::Init */
+	void init(const XmlNode &node) override;
 };
 
 /** Android CMoveCircleAniObject */
@@ -149,7 +171,7 @@ public:
 	int getAngle(); // 1120AE
 	void setStop(char arg2); // 112138
 	int isStopped(); // 11213E
-	void init(void *arg2); // 112404
+	void init(const XmlNode &node) override; // 112404
 };
 
 /** Android CBezierSpline */
@@ -167,24 +189,35 @@ public:
 	void renderDbg(); // F5070
 };
 
-/** Android CMotion8Controller: XML MOTIONCONTROLLER: the 8 direction movement on a grid */
-class Motion8Controller {
-public:
-	Motion8Controller();
-	Motion8Controller(Scene *arg2, void *arg3);
-	virtual ~Motion8Controller() {}
-	MessageQueue *update(uint32 arg2); // 11047C
-	Motion8Grid *clearQueue(); // 11048A
-	Motion8Grid *getCursorType(float arg2, float arg3); // 110498
-	void renderDbg(uint32 arg2, uint32 arg3); // 1106E4
-	int calcPath(float arg2, float arg3, int arg4, float arg5); // 1115AE
+/** CMotion8Cell: a CELL of the grid (20 bytes) */
+struct Motion8Cell {
+	int _field0 = -1;
+	int _field1 = -1;
+	int _field2 = -1;
+	bool _flag = false;
+	int _pass = 2;
+};
+
+/** Move8Item: a MOVEITEM of the grid, the value of the map by "dir" */
+struct Move8Item {
+	Common::String _id;
+	Common::String _static;
+	float _halfWidth = 0.0f;
+	float _height = 0.0f;
+	Common::String _stepXName;
+	Common::String _stepYName;
+	float _stepX = 0.0f;
+	float _stepY = 0.0f;
 };
 
 /** Android CMotion8Grid: XML MOTIONCONTROLLER > GRID */
 class Motion8Grid {
+	friend struct LoadDump;
+	friend struct XmlCheck;
+
 public:
-	Motion8Grid();
-	Motion8Grid(Scene *arg2, void *arg3);
+	/** CMotion8Grid::CMotion8Grid(CScene *, CXmlNode &) (110CD8) */
+	Motion8Grid(Scene *scene, const XmlNode &node);
 	virtual ~Motion8Grid() {}
 	MessageQueue *update(uint32 arg2); // 1102FE
 	int getCell(uint32 arg2, uint32 arg3); // 11030C
@@ -196,6 +229,37 @@ public:
 	void renderDbg(); // 1104A8
 	MessageQueue *createQueue(); // 11097C
 	int calcPath(float arg2, float arg3, int arg4, float arg5); // 11152C
+
+private:
+	float _sizeX; // +0
+	float _sizeY; // +4
+	float _startX; // +8
+	float _startY; // +12
+	int _width; // +16
+	Common::Array<Motion8Cell> _cells; // +20
+	Common::String _hero; // +44
+	Common::HashMap<int, Move8Item> _moveItems; // +48, the std::map by "dir"
+	Scene *_scene; // +76
+};
+
+/** Android CMotion8Controller: XML MOTIONCONTROLLER: the 8 direction movement on a grid */
+class Motion8Controller {
+	friend struct LoadDump;
+	friend struct XmlCheck;
+
+public:
+	/** CMotion8Controller::CMotion8Controller(CScene *, CXmlNode &) (11121C) */
+	Motion8Controller(Scene *scene, const XmlNode &node);
+	virtual ~Motion8Controller() {}
+	MessageQueue *update(uint32 arg2); // 11047C
+	Motion8Grid *clearQueue(); // 11048A
+	Motion8Grid *getCursorType(float arg2, float arg3); // 110498
+	void renderDbg(uint32 arg2, uint32 arg3); // 1106E4
+	int calcPath(float arg2, float arg3, int arg4, float arg5); // 1115AE
+
+private:
+	Scene *_scene; // +0
+	Common::ScopedPtr<Motion8Grid> _grid; // +4
 };
 
 } // End of namespace NGI

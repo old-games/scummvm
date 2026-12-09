@@ -56,6 +56,8 @@ void FlyPack::init(GameVar *var) {
 			++idx;
 			sub = sub->_nextVarObj;
 		}
+		// the region that hitTest reads (CFlyPack::Init 1508A8 adds the points to its CRegion)
+		_idleRegion->create();
 	}
 
 	sub = varFliers->getSubVarByName("flyIdlePath");
@@ -84,13 +86,18 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	if (android)
 		ani->_copyId = ++_flyCounter;
 
-	ani->_statics = ani->getStatic(ST_FLY_FLY);
-	ani->_movement = nullptr;
-	ani->setPos(x, y);
+	if (android) {
+		ani->setStatic(ST_FLY_FLY);
+		ani->setCenterF((float)x, (float)y);
+	} else {
+		ani->_statics = ani->getStatic(ST_FLY_FLY);
+		ani->_movement = nullptr;
+		ani->setPos(x, y);
+	}
 	ani->_flags |= 4;
 	ani->_z = priority;
 
-	sc->addAni(ani, 1);
+	sc->addStaticAni(ani, 1);
 
 	ani->startMovement(MV_FLY_FLY, 0, -1);
 
@@ -101,7 +108,10 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	else
 		nummoves = ani->_movement->_phases.size();
 
-	ani->_movement->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1));
+	if (android)
+		ani->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1), true, false); // CAniObject::SetCurFrame (F0C76)
+	else
+		ani->_movement->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1));
 
 	_flies.push_back(GutlFly());
 	GutlFly &arr2 = _flies.back();

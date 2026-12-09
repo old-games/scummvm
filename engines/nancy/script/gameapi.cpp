@@ -1789,9 +1789,10 @@ static int sceneBeginStream(lua_State *L) {
 	const bool isNew = !streams.isRunning(name);
 	streams.begin(name, sceneName, (uint16)frame, flags);
 
-	// Resorting to Danger loads the scene of the new stream right away: the
-	// scripts send a message to it by the name Streams:GetScene() gives next
-	if (isNew && g_nancy->getGameType() == kGameTypeNancyDossier2) {
+	// Nancy19 to Nancy25 load the scene of the new stream right away, as the
+	// scripts send messages to it next. Nancy20 scene 2299 shows the view of
+	// its astrolabe that way.
+	if (isNew && g_nancy->getGameType() < kGameTypeNancy26) {
 		streams.loadNow(name);
 	}
 
@@ -2134,6 +2135,10 @@ static int playerAddInventoryItem(lua_State *L) {
 static int playerRemoveInventoryItem(lua_State *L) {
 	const int16 itemID = checkInventoryItem(L, 2);
 	const uint character = checkCharacter(L, 3);
+
+	if (character == g_nancy->getPlayerCharacter()) {
+		NancySceneState.getStreams().dropViewedItem(itemID);
+	}
 
 	NancySceneState.removeItemFromCharacterInventory(character, itemID);
 	return 0;

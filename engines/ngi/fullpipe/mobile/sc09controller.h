@@ -31,7 +31,7 @@ namespace NGI {
 
 class GameVar;
 
-// CSc09Controller: the arcade of scene 9 (STUBs in the .cpp)
+// CSc09Controller: the arcade of scene 9
 class Sc09Controller : public FPController {
 public:
 	explicit Sc09Controller(int sceneId);
@@ -39,6 +39,7 @@ public:
 
 	void cleanXml() override;
 	void checkTutorial() override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onSceneInit() override;
@@ -77,6 +78,8 @@ public:
 	void doStartShoot();
 
 private:
+	friend struct XmlCheck;
+
 	/** VISUNCHIK (24 bytes in the original): the animation and swing of a hanger */
 	struct Visunchik {
 		AniObject *ani = nullptr; // +0

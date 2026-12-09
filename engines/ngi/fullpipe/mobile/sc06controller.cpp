@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hash-str.h"
 #include "common/hashmap.h"
 
@@ -33,6 +32,7 @@
 #include "ngi/motion.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/achievements.h"
@@ -62,58 +62,15 @@ void runQueueForCopy(Scene *scene, int queueId, int copyId) {
 		delete copy;
 }
 
-// the original runs the scene's queue itself (-1 before its first command); we run copies
+// CMessageQueue::GetCurCommandNum (10C7E2)
 int getCurCommandNum(const MessageQueue *queue) {
-	warnOnce("CMessageQueue::GetCurCommandNum of a queue of the scene (the engine runs copies of the queues, the template never runs)");
-	return -1;
+	return queue->_curIndex;
 }
 
 // CInteractionController::FindInteraction(name), CMessageQueue +56 (current command)
 int getInteractionCurCommandNum(const char *name) {
 	return interactionCommandNum(name);
 }
-
-// sc_6_settings.xml (CSc06Controller::ReadSettingsXml)
-class Scene06SettingsParser : public Common::XMLParser {
-public:
-	int _numDrops = 15;
-	int _numDropsToWin = 5;
-	int _momJumpN1 = -3;
-	int _momJumpN2 = 4;
-	float _momJumpDelay = 2.0f;
-
-private:
-	CUSTOM_XML_PARSER(Scene06SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(DROPS)
-				XML_PROP(numDrops, false)
-				XML_PROP(numDropsToWin, false)
-			KEY_END()
-			XML_KEY(MOM)
-				XML_PROP(momJumpN1, false)
-				XML_PROP(momJumpN2, false)
-				XML_PROP(momJumpDelay, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) {
-		return true;
-	}
-
-	bool parserCallback_DROPS(ParserNode *node) {
-		_numDrops = atoi(node->values.getValOrDefault("numDrops", "15").c_str());
-		_numDropsToWin = atoi(node->values.getValOrDefault("numDropsToWin", "5").c_str());
-		return true;
-	}
-
-	bool parserCallback_MOM(ParserNode *node) {
-		_momJumpN1 = atoi(node->values.getValOrDefault("momJumpN1", "-3").c_str());
-		_momJumpN2 = atoi(node->values.getValOrDefault("momJumpN2", "4").c_str());
-		_momJumpDelay = (float)atof(node->values.getValOrDefault("momJumpDelay", "2.0").c_str());
-		return true;
-	}
-};
 
 } // End of anonymous namespace
 
@@ -212,8 +169,7 @@ void Sc06Controller::doShootBall() {
 	const Common::Point position = hero()->getPosition();
 	const float x = (float)position.x - 60.0f;
 	const float y = (float)position.y - 60.0f;
-	_flyingBall->setPosition(Common::Point((int)x, (int)y));
-	_flyingBall->_z = 27;
+	_flyingBall->setOldAniPos((int)x, (int)y, 27);
 }
 
 // CSc06Controller::StartDragMan (16B064): the hero swings his arm back
@@ -276,8 +232,8 @@ void Sc06Controller::doStartDrops() {
 	g_ngi->setState(sO_BigMumsy, g_ngi->getStateValue(sO_BigMumsy, sO_IsPlaying));
 	g_ngi->setState(sO_Hint_2_02, g_ngi->getStateValue(sO_Hint_2_02, sO_Enabled));
 	_scene->runQueue(QU_MOM_STANDUP, 2);
-	_scene->_behaviorController->getAniQueue(_mumsy->_id, QU_MOM_JUMPFW)->_delay = (int)((double)_momJumpDelay * 1000.0);
-	_scene->_behaviorController->getAniQueue(_mumsy->_id, QU_MOM_JUMPBK)->_delay = (int)((double)_momJumpDelay * 1000.0);
+	_scene->_behaviorController->getAniQueue(_mumsy->getKey(), QU_MOM_JUMPFW)->_delay = (int)((double)_momJumpDelay * 1000.0);
+	_scene->_behaviorController->getAniQueue(_mumsy->getKey(), QU_MOM_JUMPBK)->_delay = (int)((double)_momJumpDelay * 1000.0);
 	_arcadeRunning = true;
 	_dropsShown = 0;
 	_momPos = 0;
@@ -356,7 +312,7 @@ void Sc06Controller::manNextFunc(uint32 elapsed) {
 			CursorController *cursor = g_ngi->_inputController;
 			const float dx = cursor->_hotSceneX - (float)_dragX;
 			const float dy = cursor->_hotSceneY - (float)_dragY;
-			frame = (int)(sqrt((double)dx * (double)dx + (double)(dy * dy)) * 0.1);
+			frame = (int)(sqrt((double)(dx * dx + dy * dy)) * 0.1);
 			if (frame > 8)
 				frame = 8;
 			_aimAngle = ((float)frame * 2.2f) + 205.0f;
@@ -396,7 +352,7 @@ void Sc06Controller::doTakeBall() {
 		// CFPController::FlurryArcadeStart("ANI_MAMASHA"): analytics not ported
 	}
 	_holdingBall = true;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), false);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), false);
 	if (_currentBall) {
 		_currentBall->_flags &= ~4;
 		hero()->startMovement(MV_MAN6_TAKEBALL, 0, -1);
@@ -413,8 +369,8 @@ void Sc06Controller::onBallClick() {
 	if (!_currentBall || _currentBall->_movement || _currentBall->getStaticsId() != ST_NBL_NORM)
 		return;
 
-	const Common::Point center = hero()->getCenter();
-	if ((fabsf(1158.0f - (float)center.x) <= 2.0f && fabsf(452.0f - (float)center.y) <= 2.0f && !hero()->_movement && hero()->getStaticsId() == ST_MAN_RIGHT &&
+	const Vector2 center = hero()->getCenterF();
+	if ((fabsf(1158.0f - center.x) <= 2.0f && fabsf(452.0f - center.y) <= 2.0f && !hero()->_movement && hero()->getStaticsId() == ST_MAN_RIGHT &&
 			(hero()->_flags & 8)) || _holdingBall) {
 		doTakeBall();
 		return;
@@ -497,7 +453,7 @@ void Sc06Controller::doStopArcade() {
 	}
 	_mumsy->stopMovementToPrev(false);
 	_scene->runQueueObject(queue, _mumsy, 2);
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 	_ballsCaught = 0;
 	_arcadeRunning = false;
 	_follow = nullptr;
@@ -531,8 +487,11 @@ void Sc06Controller::skipArcade() {
 	MessageQueue *drops = _scene->findMessageQueue(QU_SC6_DROPS3);
 	if (drops && getCurCommandNum(drops) != -1 && _ballInBag) {
 		if (getCurCommandNum(drops) == 0) {
-			// ANI_BALLDROP plays backwards: CMovement +61 set, +92 = frame count - 1 - itself
-			warnOnce("CSc06Controller::SkipArcade: the movement of ANI_BALLDROP is turned back (CMovement +61, +92)");
+			// ANI_BALLDROP plays backwards
+			if (Movement *movement = _ballDrop->_movement) {
+				movement->_reverse = true;
+				movement->_curFrame = (int)movement->_phases.size() - 1 - movement->_curFrame;
+			}
 		}
 		_skipArcade = true;
 		return;
@@ -594,7 +553,7 @@ void Sc06Controller::skipArcade() {
 	// CFPController::FlurryArcadeSkip("ANI_MAMASHA"): the analytics are not ported
 	_mumsy->stopMovementToPrev(false);
 	_scene->runQueueObject(queue, _mumsy, 2);
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 	_ballsCaught = 0;
 	_arcadeRunning = false;
 	_follow = nullptr;
@@ -621,7 +580,7 @@ void Sc06Controller::doTakeLastDrop() {
 // CSc06Controller::DoFallBall (16CB38): the missed ball falls to y 475 and returns to the pool
 void Sc06Controller::doFallBall() {
 	_ballY = 475.0f;
-	_flyingBall->setCenter(Common::Point((int)_ballX, (int)475.0f));
+	_flyingBall->setCenterF(_ballX, 475.0f);
 	runQueueForCopy(_scene, QU_SC6_FALLBALL, _flyingBall->_copyId);
 	_balls.push_back(_flyingBall);
 	_flyingBall = nullptr;
@@ -646,29 +605,29 @@ void Sc06Controller::putBallToBag() {
 		bool done = false;
 		if (_mumsy->_movement->_id == MV_MOM_JUMPFW) {
 			if (_mumsy->getCurFrame() > 5) {
-				const Common::Point size = _mumsy->_movement->getCenterMovementSize(1, -1);
-				moveX = (float)size.x;
-				moveY = (float)size.y;
+				const Vector2 size = _mumsy->_movement->getCenterMovementSizeF(1, -1);
+				moveX = size.x;
+				moveY = size.y;
 				++_momPos;
 				done = true;
 			}
 		} else if (_mumsy->getCurFrame() > 4) {
-			const Common::Point size = _mumsy->_movement->getCenterMovementSize(1, -1);
-			moveX = (float)size.x;
-			moveY = (float)size.y;
+			const Vector2 size = _mumsy->_movement->getCenterMovementSizeF(1, -1);
+			moveX = size.x;
+			moveY = size.y;
 			--_momPos;
 			done = true;
 		}
 		if (!done) {
-			const Common::Point size = _mumsy->_movement->getCenterMovementSize(0, _mumsy->getCurFrame());
-			moveX = -(float)size.x;
-			moveY = -(float)size.y;
+			const Vector2 size = _mumsy->_movement->getCenterMovementSizeF(0, _mumsy->getCurFrame());
+			moveX = -size.x;
+			moveY = -size.y;
 		}
-		const Common::Point center = _mumsy->getCenter();
-		const float x = (float)center.x + moveX;
-		const float y = (float)center.y + moveY;
+		const Vector2 center = _mumsy->getCenterF();
+		const float x = center.x + moveX;
+		const float y = center.y + moveY;
 		_mumsy->setStatic(ST_MOM_STANDS);
-		_mumsy->setCenter(Common::Point((int)x, (int)y));
+		_mumsy->setCenterF(x, y);
 	}
 	_scene->runQueue(QU_MOM_PUTBALL, 2);
 	_ballInBag = true;
@@ -679,8 +638,8 @@ void Sc06Controller::putBallToBag() {
 // CSc06Controller::TestBallFlight (16CD14): caught in the region at Mumsy, lost below the floor
 void Sc06Controller::testBallFlight() {
 	if (_ballY <= 475.0f) {
-		const Common::Point center = _mumsy->getCenter();
-		_region.moveRegionTo((float)center.x + 20.0f, (float)center.y + 0.0f);
+		const Vector2 center = _mumsy->getCenterF();
+		_region.moveRegionTo(center.x + 20.0f, center.y + 0.0f);
 		if (_region.ptInRegion(_ballX, _ballY)) {
 			// CFlurryEventManager first_move/total_moves: analytics not ported
 			putBallToBag();
@@ -724,7 +683,7 @@ void Sc06Controller::doWinArcade() {
 	doUpdatePath();
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->enable();
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 	g_ngi->_hintManager->hideHint(_scene);
 	g_ngi->setState(sO_Hint_2_02, 0);
 	g_ngi->_taskManager->deactivateTask("GET_DEVICE_SC6");
@@ -741,24 +700,27 @@ void Sc06Controller::onSceneInit() {
 	_liquid = _scene->findPictureObjectById(PIC_SC6_LIQUID, 0);
 	_liquidCopy = _scene->findPictureObjectById(PIC_SC6_LIQUID, 1);
 	_powerArrow = _scene->findPictureObjectById(PIC_POWER_ARROW, 0);
-	_jumpFwQueue = _scene->_behaviorController->getAniQueue(_mumsy->_id, QU_MOM_JUMPFW);
-	_jumpBkQueue = _scene->_behaviorController->getAniQueue(_mumsy->_id, QU_MOM_JUMPBK);
+	_jumpFwQueue = _scene->_behaviorController->getAniQueue(_mumsy->getKey(), QU_MOM_JUMPFW);
+	_jumpBkQueue = _scene->_behaviorController->getAniQueue(_mumsy->getKey(), QU_MOM_JUMPBK);
 	_jumpFwPercent = _jumpFwQueue->_percent;
 	_jumpBkPercent = _jumpBkQueue->_percent;
 }
 
-// CSc06Controller::ReadSettingsXml (16D17C): data/sc_6_settings.xml, values stay when unreadable
+// CSc06Controller::ReadSettingsXml (16D17C)
 void Sc06Controller::readSettingsXml() {
-	Scene06SettingsParser settings;
-	if (!settings.loadFile("data/sc_6_settings.xml") || !settings.parse()) {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_6_settings.xml")));
+	if (!document) {
 		warning("Could not read sc_6_settings.xml");
 		return;
 	}
-	_numDrops = settings._numDrops;
-	_numDropsToWin = settings._numDropsToWin;
-	_momJumpN1 = settings._momJumpN1;
-	_momJumpN2 = settings._momJumpN2;
-	_momJumpDelay = settings._momJumpDelay;
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &drops = settings.child("DROPS");
+	_numDrops = drops.attrInt("numDrops", 15);
+	_numDropsToWin = drops.attrInt("numDropsToWin", 5);
+	const XmlNode &mom = settings.child("MOM");
+	_momJumpN1 = mom.attrInt("momJumpN1", -3);
+	_momJumpN2 = mom.attrInt("momJumpN2", 4);
+	_momJumpDelay = mom.attrFloat("momJumpDelay", 2.0f);
 }
 
 // CSc06Controller::OnShow (16D2B4): camera margins; the rest is scene logic
@@ -795,9 +757,9 @@ void Sc06Controller::onShow() {
 	_powerArrow->_scaleX = _aimScale;
 	_powerArrow->_scaleY = 1.0f;
 	_powerArrow->setPosition(Common::Point(980, 390));
-	const Common::Point arrowCenter = _powerArrow->getCenter();
-	_arrowX = (float)arrowCenter.x;
-	_arrowY = (float)arrowCenter.y;
+	const Vector2 arrowCenter = _powerArrow->getCenterF();
+	_arrowX = arrowCenter.x;
+	_arrowY = arrowCenter.y;
 	if (!_liquidCopy) {
 		_liquidCopy = new PictureObject(_liquid);
 		_scene->addPicture(_liquidCopy);
@@ -816,8 +778,7 @@ void Sc06Controller::onShow() {
 	ball->_flags &= ~4;
 	ball->setStatic(ST_NBL_NORM);
 	_ballDrop->setStatic(ST_BDP_NORM);
-	_ballDrop->setPosition(Common::Point(1059, 162));
-	_ballDrop->_z = 27;
+	_ballDrop->setOldAniPos(1059, 162, 27);
 	_ballDrop->_flags |= 4;
 	_balls.push_back(ball);
 	for (int i = 3; i != 0; --i) {
@@ -853,7 +814,7 @@ void Sc06Controller::onHide() {
 	setSaving(true);
 	hideAction(_scene, ANI_NEWBALL, 1);
 	hideAction(_scene, ANI_EGGIE, 0);
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 	g_ngi->setState(sO_Hint_2_02, 0);
 	_dropsShown = -1;
 	moveLiquid();
@@ -963,13 +924,13 @@ void Sc06Controller::onUpdate(uint32 elapsed) {
 		_jumpBkQueue->_percent = 0;
 	}
 	if (_flyingBall) {
-		const Common::Point center = _flyingBall->getCenter();
-		_ballX = (float)center.x;
-		_ballY = (float)center.y;
+		const Vector2 center = _flyingBall->getCenterF();
+		_ballX = center.x;
+		_ballY = center.y;
 		const float time = (float)elapsed;
 		_ballX = _ballX - (time * _ballSpeedX);
 		_ballY = _ballY - (time * _ballSpeedY);
-		_flyingBall->setCenter(Common::Point((int)_ballX, (int)_ballY));
+		_flyingBall->setCenterF(_ballX, _ballY);
 		const float slowdown = time * 0.001f;
 		if (_ballSpeedX >= slowdown)
 			_ballSpeedX = _ballSpeedX - slowdown;
@@ -994,7 +955,7 @@ void Sc06Controller::onRender(Common::Point scroll) {
 		_powerArrow->_rotation = (float)((double)_aimAngle * 3.14159265358979 / 180.0);
 		_powerArrow->_scaleX = _aimScale;
 		_powerArrow->_scaleY = 1.0f;
-		_powerArrow->setCenter(Common::Point((int)_arrowX, (int)_arrowY));
+		_powerArrow->setCenterF(_arrowX, _arrowY);
 	}
 }
 
@@ -1006,9 +967,9 @@ void Sc06Controller::updateScroll() {
 	}
 	if (!_follow)
 		return;
-	const Common::Point center = _follow->getCenter();
-	_heroCenterX = (float)center.x;
-	_heroCenterY = (float)center.y;
+	const Vector2 center = _follow->getCenterF();
+	_heroCenterX = center.x;
+	_heroCenterY = center.y;
 	if (!_arcadeRunning || _heroCenterY > 470.0f || _heroCenterX < 1088.0f) {
 		FPController::updateScroll();
 		return;

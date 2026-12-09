@@ -25,6 +25,7 @@
 #include "audio/mixer.h"
 #include "common/scummsys.h"
 #include "common/events.h"
+#include "common/hash-str.h"
 #include "common/keyboard.h"
 #include "common/ptr.h"
 #include "common/random.h"
@@ -35,10 +36,15 @@
 #include "engines/engine.h"
 #include "ngi/console.h"
 #include "ngi/fader.h"
+#include "ngi/savefiles.h"
 #include "ngi/soundmanager.h"
 
 namespace Audio {
 class SoundHandle;
+}
+
+namespace Common {
+class Serializer;
 }
 
 namespace NGI {
@@ -60,6 +66,9 @@ enum {
 	kDebugFast,
 	kDebugSkipIntro,
 	kDebugNoRandom,
+	kDebugSplash,
+	kDebugFrameTimes,
+	kDebugClock,
 };
 
 enum NGIActions {
@@ -84,6 +93,7 @@ struct NGIGameDescription;
 class BehaviorController;
 class BaseModalObject;
 class GameLoader;
+class RenderResources;
 class GameVar;
 class CursorController;
 class Inventory2;
@@ -106,10 +116,17 @@ class ExitManager;
 class Tremble;
 class Map;
 class Settings;
+class SaveExtension;
+class PhysMaterials;
+class PhysRegistrator;
 class ArcadeInterface;
+class DialogController;
+class MoviePlayer;
 class MessageQueueBuilder;
+class Debugger;
 class BitmapFont;
 class TextContainer;
+class XmlNode;
 class CatalogManager;
 class ChapterManager;
 class StateManager;
@@ -122,6 +139,9 @@ class MessageQueue;
 class AniHandler;
 class NGIArchive;
 class PictureObject;
+class SceneTag;
+class SplashScreen;
+class WaitScreen;
 struct PreloadItem;
 class Scene;
 class Sound;
@@ -163,11 +183,18 @@ enum {
 	kWideMargin = 133
 };
 
+/** The AKeyEvent_getKeyCode value of a desktop key (0: unused); GUI and controllers get these */
+uint32 androidKeyCode(Common::KeyCode key);
+
 class NGIEngine : public ::Engine {
 protected:
 
 	Common::Error run() override;
 	Common::Error initGame();
+	/** The start of the XML project, in the order of CGame::Create (see run) */
+	bool splashWanted() const;
+	Common::Error initScreen(int width, int height);
+	void setupXmlKeymaps();
 	bool handleGuiEvent(const Common::Event &event);
 
 public:
@@ -194,10 +221,18 @@ public:
 	const char *getResourceLocale() const;
 	/** CSingleton<CArcadeInterface>::GetInst: created when first needed */
 	ArcadeInterface &arcadeInterface();
+	/** CSingleton<CDialogController>::GetInst: created when first needed */
+	DialogController &dialogController();
+	/** CSingleton<CMoviePlayer>::GetInst (FC69C): created when first needed */
+	MoviePlayer &moviePlayer();
 	/** CSingleton<CMessageQueueBuilder>::GetInst (191AC8): created when first needed */
 	MessageQueueBuilder &messageQueueBuilder();
+	/** CSingleton<CDebugger>::GetInst (FC990): created when first needed */
+	Debugger &debugger();
 	/** CTextContainer::GetText: the string of the game language (empty when there is none) */
 	Common::String getText(const Common::String &id);
+	/** CTextContainer::GetTextNode (1255D8): the TEXT node of the id, none for an unknown id */
+	const XmlNode *getTextNode(const Common::String &id);
 	/** CFontController::GetFont: the font file of res_<locale>/Fonts, loaded once; null on failure */
 	const BitmapFont *getFont(const Common::String &name);
 	Common::Platform getPlatform() const;
@@ -217,6 +252,8 @@ public:
 	/** The width of the game area (the screen without the widescreen margins) */
 	int gameWidth() const { return _backgroundSurface.w - 2 * _wideOfs; }
 
+	/** CRender +156: declared first, so it is destroyed after everything that holds a texture */
+	Common::ScopedPtr<RenderResources> _renderResources;
 	Common::ScopedPtr<GameLoader> _gameLoader;
 	GameProject *_gameProject;
 	bool loadGam(const char *fname, int scene = 0);
@@ -276,7 +313,13 @@ public:
 	void stopAllSounds(int flags = -1);
 	void toggleMute();
 	Sound *findSound(int id) const;
-	void playSound(int id, int flag, int creator = 0);
+	void playSound(int id, int flag, int creator = 0, float volume = -1, float pan = -1);
+	// CSettings::GetSound/GetMusic/SetSound/SetMusic: 0..100 (CGame +20, +24 in the original)
+	int getSoundSetting();
+	int getMusicSetting();
+	void setSoundSetting(int volume);
+	void setMusicSetting(int volume);
+	void syncSoundSettings() override;
 	void playTrack(GameVar *sceneVar, const char *name, bool delayed);
 	int getSceneTrack();
 	void updateTrackDelay();
@@ -332,7 +375,10 @@ public:
 	/** CSingleton<CMap>: the state of the map of the game (Android) */
 	Common::ScopedPtr<Map> _map;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
+	Common::ScopedPtr<DialogController> _dialogController;
+	Common::ScopedPtr<MoviePlayer> _moviePlayer;
 	Common::ScopedPtr<MessageQueueBuilder> _messageQueueBuilder;
+	Common::ScopedPtr<Debugger> _debugger;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
 	/** CSingleton<CStateManager>: objstates.xml (201509 and later), null in older builds */
 	Common::ScopedPtr<StateManager> _stateManager;
@@ -345,6 +391,14 @@ public:
 	/** CGame +112, made when first asked for (Android) */
 	Common::ScopedPtr<Settings> _settings;
 	Settings &settings();
+	/** The files of the Saves folder (PP_App), in memory (D120) */
+	SaveFiles _saveFiles;
+	SaveFiles &saveFiles() { return _saveFiles; }
+	/** CSingleton<CPhysMaterials>, <CPhysRegistrator>: made when first asked for */
+	Common::ScopedPtr<PhysMaterials> _physMaterials;
+	Common::ScopedPtr<PhysRegistrator> _physRegistrator;
+	PhysMaterials &physMaterials();
+	PhysRegistrator &physRegistrator();
 	Common::ScopedPtr<AniHandler> _aniHandler;
 
 	Common::Array<Common::Point> _arcadeKeys;
@@ -354,6 +408,7 @@ public:
 	void initMap();
 	void updateMap(PreloadItem *pre);
 	void updateMapPiece(int mapId, int update);
+	void drawFrame(byte brightness);
 	Common::Error updateScreen(uint32 elapsed, byte &brightness, bool redraw);
 
 	void freeGameLoader();
@@ -383,8 +438,17 @@ public:
 	Inventory2 *_inventory2;
 	/** CGame +116: the Android inventory (scene 0 made by inventory.xml), 0 if create_inv is off */
 	Inventory *_inventory = nullptr;
-	/** CGame +120: the scene of the wait screen (SC_LDR), owned by the scene list under the id 1 */
-	Scene *_waitScreen = nullptr;
+	/** CGame +120: the wait screen (sc_waitscreen.xml, scene 1), made by CreateContent; owned */
+	Common::ScopedPtr<WaitScreen> _waitScreen;
+	bool _gameRunning = false; // CGame +100 (set by Run FC19E, cleared by Destroy FD124)
+	bool _renderLock = false; // CGame +101 (CGame::Update FE5C4 and the wait and splash renders)
+	/** CGame +124: the splash scene (CGame::CreateSplashScreen) while the game starts, 0 afterwards */
+	Common::ScopedPtr<SplashScreen> _splashScreen;
+	/** CGame::IncrementLoadingPercent (FC288): MSG_INC_LOAD_PERCENT to the splash, if any */
+	void incrementLoadingPercent(int count);
+	/** The settings and the start of the XML project (CSplashScreenController::StartGame) */
+	void initXmlSettings();
+	Common::Error startXmlGame();
 	int _currSelectedInventoryItemId;
 
 	int32 _updateTicks;
@@ -455,6 +519,10 @@ public:
 	void renderSceneStack();
 	/** CGame::OnMouse*, OnKeyUp for the current scene of a stack with dialogs */
 	bool handleSceneStackEvent(const Common::Event &event);
+	/** CGame::OnKeyDown (FC9C8), OnChar (FCA34), OnKeyUp (FCA84): Android key codes */
+	void onKeyDown(uint32 key);
+	void onChar(char ch);
+	void onKeyUp(uint32 key);
 	/** A dialog is shown over the scene: a modal object, or (Android) a scene pushed on the stack */
 	bool isDialogShown() const { return _modalObject || _sceneStack.size() > 1; }
 	void setSceneMusicParameters(GameVar *var);
@@ -534,8 +602,22 @@ public:
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave = false) override;
 	Common::String getSaveStateName(int slot) const override;
 
-	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return !usesXMLProject(); }
-	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override { return _isSaveAllowed; }
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return !usesXMLProject() || _gameVersion >= 201509; }
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+
+	// the extension block of a savegame of an XML project (fullpipe/mobile/savesections.cpp)
+	void writeSaveSections(SaveExtension &extension);
+	void syncSaveSection(uint32 tag, Common::Serializer &serializer);
+	// CSettings::Load (19F210); false when the save has no scene to enter
+	bool readSaveSections(const SaveExtension *extension, GameVar *objectStates);
+	/** CGame::SaveXml (FCEB0): the autosave of the ScummVM stands in for the files (D60) */
+	void saveXml(bool temp);
+	/** CGame::LoadXml (FCDD8) */
+	void loadXml(bool temp);
+	/** CGame::CleanXml (FCF9E) */
+	void cleanXml(bool settings);
+	/** the engine asked to quit or to return to the launcher: the autosave of the period (not at 0) */
+	void autosaveOnQuit();
 	bool hasFeature(EngineFeature f) const override;
 
 };

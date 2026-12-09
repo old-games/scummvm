@@ -40,6 +40,7 @@ public:
 	bool canShowHelp() override;
 	void checkTutorial() override;
 	void skipArcade() override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onKeyUp(uint32 key) override;
@@ -86,6 +87,8 @@ public:
 	void readSettingsXml();
 
 private:
+	friend struct XmlCheck;
+
 	/** The part of OnShow that decides the next tutorial */
 	void setArcadeTutorial();
 

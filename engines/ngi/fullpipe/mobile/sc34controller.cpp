@@ -71,7 +71,8 @@ bool Sc34Controller::canSwipeMan(float x, float y) {
 // CSc34Controller::DoShowBox (192808)
 void Sc34Controller::doShowBox() {
 	_stool->moveToStaticChain(ST_STL34_BOX2);
-	_scene->findAniObjectById(ANI_STOOL_34, 0)->setPosition(Common::Point(919, 410));
+	AniObject *stool = _scene->findAniObjectById(ANI_STOOL_34, 0);
+	stool->setOldAniPos(919, 410, stool->_z);
 }
 
 // CSc34Controller::DoHideStool (192844)
@@ -130,7 +131,7 @@ bool Sc34Controller::onCactusMouseDown(float x, float y) {
 void Sc34Controller::onUnclimb() {
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->_enabled = true;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 	_climbed = false;
 	_savedX = g_ngi->_inputController->_hotSceneX;
 	_savedY = g_ngi->_inputController->_hotSceneY;
@@ -140,7 +141,7 @@ void Sc34Controller::onUnclimb() {
 void Sc34Controller::onStandBoard() {
 	_scene->_motionController->deactivate();
 	getGameLoaderInteractionController()->_enabled = false;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	_onBoard = true;
 }
 
@@ -148,7 +149,7 @@ void Sc34Controller::onStandBoard() {
 void Sc34Controller::onLeaveBoard() {
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->_enabled = true;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 	_onBoard = false;
 }
 
@@ -156,7 +157,7 @@ void Sc34Controller::onLeaveBoard() {
 void Sc34Controller::onClimb() {
 	_scene->_motionController->deactivate();
 	getGameLoaderInteractionController()->_enabled = false;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	_climbed = true;
 	g_ngi->_aniHandler->detachAllObjects();
 }
@@ -194,12 +195,12 @@ void Sc34Controller::onTestVent() {
 bool Sc34Controller::onMouseDown(float x, float y) {
 	if (hero()->_movement)
 		return false;
-	const Common::Point center = hero()->getCenter();
-	const float heroX = (float)center.x;
-	const float heroY = (float)center.y;
-	AniObject *under = _scene->findAniObjectAtPos((int)x, (int)y);
+	const Vector2 center = hero()->getCenterF();
+	const float heroX = center.x;
+	const float heroY = center.y;
+	GameObject *under = _scene->findAniObjectAt(x, y);
 	MessageQueue *queue;
-	if (under && under->_id == ANI_VENT_34 && under->_copyId == 0) {
+	if (under && under->_id == ANI_VENT_34) {
 		if (fabsf(heroX - 887.0f) > 3.0f || fabsf(heroY - 369.0f) > 3.0f) {
 			if (fabsf(heroX - 917.0f) <= 3.0f) {
 				if (fabsf(heroY - 285.0f) <= 3.0f) {
@@ -296,8 +297,8 @@ void Sc34Controller::onShow() {
 	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_34"));
 	g_ngi->lift().enableButton(sO_Level7, projectId("ST_LBN_7N"));
 	g_ngi->lift().initLift(_scene, hero(), QU_SC34_ENTERLIFT, QU_SC34_EXITLIFT);
-	_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLEFT)->setEnabled(false);
-	_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLRIGHT)->setEnabled(false);
+	_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLEFT)->setEnabled(false);
+	_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLRIGHT)->setEnabled(false);
 	_savedX = 0.0f;
 	_savedY = 0.0f;
 }
@@ -394,7 +395,7 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 				onItemFromCursor(g_ngi->_inventory->getItem(objectId)->_id);
 			g_ngi->_inputController->setObject(nullptr, 0, 0);
 			hero()->setStatic(ST_MAN_RIGHT, false);
-			_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+			_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 			Interact *interaction = getGameLoaderInteractionController()->findInteraction(_scene, _vent->_id, -1);
 			interaction->run(_scene);
 		}
@@ -406,24 +407,24 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 		_onCactus = true;
 		_scene->_motionController->deactivate();
 		getGameLoaderInteractionController()->_enabled = false;
-		_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	} else if (message == "MSG_SC34_FROMCACTUS") {
 		_onCactus = false;
 		_scene->_motionController->activate();
 		getGameLoaderInteractionController()->_enabled = true;
-		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 	} else if (message == "MSG_SC4_HIDEBOOT") {
 		_boot->_flags &= ~4;
 	} else if (message == "MSG_SC34_ONBUMP") {
-		_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLEFT)->setEnabled(true);
-		_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLRIGHT)->setEnabled(true);
+		_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLEFT)->setEnabled(true);
+		_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLRIGHT)->setEnabled(true);
 		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_HEAD_2", 50, "UNDEF");
 	} else if (message == "MSG_SC34_ADD_MAN_TO_ANIHADLER") {
 		g_ngi->_aniHandler->detachAllObjects();
 		g_ngi->_aniHandler->attachObject(hero()->_id);
 		FPController::onMouseLKeyUp(0, _savedX, _savedY);
 	} else if (message == "MSG_MOVECACTUS") {
-		_cactus->setPosition(Common::Point(519, 371));
+		_cactus->setOldAniPos(519, 371, _cactus->_z);
 	} else if (message == "MSG_BREAK_GRIT") {
 		AniObject *grit;
 		int frame;

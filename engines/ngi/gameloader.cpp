@@ -21,6 +21,7 @@
 
 #include "ngi/ngi.h"
 
+#include "ngi/debugger.h"
 #include "ngi/gameloader.h"
 #include "ngi/scene.h"
 #include "ngi/input.h"
@@ -519,7 +520,7 @@ void GameLoader::applyPicAniInfos(Scene *sc, const PicAniInfoList &picAniInfo) {
 			if (ani) {
 				AniObject *aniNew = new AniObject(ani);
 
-				sc->addAni(aniNew, 1);
+				sc->addStaticAni(aniNew, 1);
 
 				aniNew->setPicAniInfo(picAniInfo[i]);
 				continue;
@@ -584,6 +585,9 @@ PicAniInfoList GameLoader::savePicAniInfos(Scene *sc, int flag1, int flag2) {
 }
 
 bool GameLoader::updateContent(int counterdiff) {
+	// CGame::UpdateContent (FCB24) starts with CSoundManager::Update
+	if (g_ngi->_gameVersion >= 201509)
+		g_ngi->_soundManager.update();
 	if (g_ngi->_currentScene) {
 		if (g_ngi->_gameVersion >= 201509)
 			_inputController->update(counterdiff);
@@ -593,6 +597,7 @@ bool GameLoader::updateContent(int counterdiff) {
 			// the inventory is updated when it is enabled
 			if (g_ngi->isInventoryEnabled())
 				changed |= g_ngi->_inventory->update(counterdiff);
+			g_ngi->debugger().update(counterdiff);
 			return changed;
 		}
 

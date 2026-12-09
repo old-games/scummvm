@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
@@ -33,6 +32,7 @@
 #include "ngi/motion.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/achievements.h"
@@ -68,51 +68,6 @@ void setWeights(const char *first, const char *second, const Common::String &mes
 		setInteractionWeight(second, 1);
 	}
 }
-
-// sc_9_settings.xml (CSc09Controller::ReadSettingsXml): missing values keep their defaults
-class Sc09SettingsParser : public Common::XMLParser {
-public:
-	Sc09SettingsParser(int &numToWin, float &ballSpeed, int &hangerCount, int &hangerStep, float &hangerSpeedK)
-			: _numToWin(numToWin), _ballSpeed(ballSpeed), _hangerCount(hangerCount), _hangerStep(hangerStep), _hangerSpeedK(hangerSpeedK) {}
-
-private:
-	CUSTOM_XML_PARSER(Sc09SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(BALLS)
-				XML_PROP(numToWin, false)
-				XML_PROP(speed, false)
-			KEY_END()
-			XML_KEY(VISUNCHIK)
-				XML_PROP(count, false)
-				XML_PROP(dX, false)
-				XML_PROP(speedK, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) {
-		return true;
-	}
-
-	bool parserCallback_BALLS(ParserNode *node) {
-		_numToWin = atoi(node->values.getValOrDefault("numToWin", "3").c_str());
-		_ballSpeed = (float)atof(node->values.getValOrDefault("speed", "0.12").c_str());
-		return true;
-	}
-
-	bool parserCallback_VISUNCHIK(ParserNode *node) {
-		_hangerCount = atoi(node->values.getValOrDefault("count", "4").c_str());
-		_hangerStep = atoi(node->values.getValOrDefault("dX", "75").c_str());
-		_hangerSpeedK = (float)atof(node->values.getValOrDefault("speedK", "0.05").c_str());
-		return true;
-	}
-
-	int &_numToWin;
-	float &_ballSpeed;
-	int &_hangerCount;
-	int &_hangerStep;
-	float &_hangerSpeedK;
-};
 
 } // End of anonymous namespace
 
@@ -267,10 +222,10 @@ void Sc09Controller::doUpdatePath() {
 	if (_gulperPresent) {
 		if (link)
 			link->_flags |= 0x20000000;
-		const Common::Point center = hero()->getCenter();
-		if ((float)center.y <= 450.0f) {
+		const Vector2 center = hero()->getCenterF();
+		if (center.y <= 450.0f) {
 			hero()->setStatic(ST_MAN_UP);
-			hero()->setCenter(Common::Point(1552, 493));
+			hero()->setCenterF(1552.0f, 493.0f);
 			onMessage("MSG_FROMLADDER", "", nullptr);
 		}
 	} else {
@@ -342,10 +297,10 @@ void Sc09Controller::doShowBall() {
 		_sceneBalls.pop_front();
 		_flyingBalls.push_back(ball);
 		ball->_flags |= 4;
-		const Common::Point center = hero()->getCenter();
-		const float x = (float)center.x + 94.0f;
-		const float y = (float)hero()->getCenter().y - 162.0f;
-		ball->setCenter(Common::Point((int)x, (int)y));
+		const Vector2 center = hero()->getCenterF();
+		const float x = center.x + 94.0f;
+		const float y = hero()->getCenterF().y - 162.0f;
+		ball->setCenterF(x, y);
 		ball->setStatic(ST_BALL9_NORM);
 	}
 }
@@ -401,7 +356,7 @@ void Sc09Controller::startEating(AniObject *ball) {
 		if (_gulper) {
 			_gulper->stopMovement();
 			_gulper->moveToStaticChain(ST_GLT_SIT);
-			warnOnce("CBehaviorController::OnSetQueue is not ported (CSc09Controller::StartEating)");
+			_scene->_behaviorController->onSetQueue(_gulper->getKey());
 			MessageQueue *queue = _scene->findMessageQueue(QU_SC9_EATBALL);
 			if (queue) {
 				MessageQueue *copy = new MessageQueue(queue, 0, 0);
@@ -509,10 +464,10 @@ void Sc09Controller::countBallFlight(uint32 elapsed) {
 		AniObject *ball = _flyingBalls.front();
 		_flyingBalls.pop_front();
 		_flyingBalls.push_back(ball);
-		const Common::Point center = ball->getCenter();
-		const float x = (float)center.x + (float)((float)elapsed * _ballSpeed);
-		const float y = (float)center.y;
-		ball->setCenter(Common::Point((int)x, (int)y));
+		const Vector2 center = ball->getCenterF();
+		const float x = center.x + (float)((float)elapsed * _ballSpeed);
+		const float y = center.y;
+		ball->setCenterF(x, y);
 		if (x <= 1398.0f || _eatingBall || !_gulperPresent) {
 			bool explode = false;
 			if (_gulperPresent || x <= 1600.0f) {
@@ -541,11 +496,11 @@ void Sc09Controller::countBallFlight(uint32 elapsed) {
 // CSc09Controller::DoStartShoot (172040)
 void Sc09Controller::doStartShoot() {
 	_spitter->stopMovement();
-	const float targetX = (float)_spitter->getCenter().x - 10.0f;
-	const float targetY = (float)_spitter->getCenter().y + 145.0f;
+	const float targetX = _spitter->getCenterF().x - 10.0f;
+	const float targetY = _spitter->getCenterF().y + 145.0f;
 	_shootIdle = 0;
-	if (fabsf(targetX - (float)hero()->getCenter().x) > 3.0f || fabsf(targetY - (float)hero()->getCenter().y) > 3.0f) {
-		MessageQueue *queue = mctlStartMove((int)targetX, (int)targetY, true, ST_MAN_UP, false);
+	if (fabsf(targetX - hero()->getCenterF().x) > 3.0f || fabsf(targetY - hero()->getCenterF().y) > 3.0f) {
+		MessageQueue *queue = mctlStartMove(targetX, targetY, true, ST_MAN_UP, false);
 		if (queue)
 			queue->addCommandToEnd(messageCommand("MSG_SC9_PLVCLICK"));
 	} else {
@@ -576,12 +531,22 @@ void Sc09Controller::doStartShoot() {
 
 // CSc09Controller::ReadSettingsXml (172B1C)
 void Sc09Controller::readSettingsXml() {
-	Sc09SettingsParser settings(_numToWin, _ballSpeed, _hangerCount, _hangerStep, _hangerSpeedK);
-	if (!settings.loadFile("data/sc_9_settings.xml") || !settings.parse())
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_9_settings.xml")));
+	if (!document) {
 		warning("Could not read sc_9_settings.xml");
+		return;
+	}
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &balls = settings.child("BALLS");
+	_numToWin = balls.attrInt("numToWin", 3);
+	_ballSpeed = balls.attrFloat("speed", 0.12f);
+	const XmlNode &hangers = settings.child("VISUNCHIK");
+	_hangerCount = hangers.attrInt("count", 4);
+	_hangerStep = hangers.attrInt("dX", 75);
+	_hangerSpeedK = hangers.attrFloat("speedK", 0.05f);
 }
 
-// CSc09Controller::OnShow (172604): only the camera margins are active
+// CSc09Controller::OnShow (172604)
 void Sc09Controller::onShow() {
 	FPController::onShow();
 	if (controllerRunsSceneLogic()) {
@@ -593,9 +558,9 @@ void Sc09Controller::onShow() {
 		}
 		g_ngi->_taskManager->visitScene(_scene->_sceneId);
 		if (_scene->_currentEntranceId == 0 && !(_spitter->_flags & 4)) {
-			const float x = (float)_spitter->getCenter().x - 10.0f;
-			const float y = (float)_spitter->getCenter().y + 145.0f;
-			hero()->setCenter(Common::Point((int)x, (int)y));
+			const float x = _spitter->getCenterF().x - 10.0f;
+			const float y = _spitter->getCenterF().y + 145.0f;
+			hero()->setCenterF(x, y);
 			hero()->setStatic(ST_MAN_UP);
 		}
 		_spitter->_flags |= 4;
@@ -613,8 +578,7 @@ void Sc09Controller::onShow() {
 	doUpdatePath();
 	_gulper->_flags |= 4;
 	_gulper->setStatic(ST_GLT_SIT);
-	_gulper->setPosition(Common::Point(1537, 182));
-	_gulper->_z = 20;
+	_gulper->setOldAniPos(1537, 182, 20);
 	_onLadder = false;
 	_dragIndex = -1;
 	_dragPhase = -1;
@@ -652,12 +616,10 @@ void Sc09Controller::onShow() {
 	for (int i = 1; i < _hangerCount; i++) {
 		AniObject *copy = new AniObject(original);
 		copy->_flags |= 4;
-		const float x = (float)(_hangerStep * i) + (float)original->getCenter().x;
-		const float y = (float)original->getCenter().y;
-		copy->setCenter(Common::Point((int)x, (int)y));
-		// CScene::AddAni(copy, 0): the copy number is the amount of objects with this id
-		copy->assignCopyId(&_scene->_aniObjects);
-		_scene->addAni(copy, true);
+		const float x = (float)(_hangerStep * i) + original->getCenterF().x;
+		const float y = original->getCenterF().y;
+		copy->setCenterF(x, y);
+		_scene->addAni(copy, false);
 		Visunchik hanger;
 		hanger.ani = copy;
 		hanger.phase = 0;
@@ -675,8 +637,7 @@ void Sc09Controller::onShow() {
 	for (int i = 4; i != 0; i--) {
 		AniObject *copy = new AniObject(ball);
 		_sceneBalls.push_back(copy);
-		copy->assignCopyId(&_scene->_aniObjects);
-		_scene->addAni(copy, true);
+		_scene->addAni(copy, false);
 	}
 
 	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsClosed));
@@ -724,7 +685,7 @@ int Sc09Controller::getCursorType(float x, float y) {
 		return 116;
 	CursorController *cursor = g_ngi->_inputController;
 	if (cursor->getInteractHitObjectId() == PIC_SC9_LADDER_R) {
-		if ((float)hero()->getCenter().y < 350.0f)
+		if (hero()->getCenterF().y < 350.0f)
 			return 2;
 		return 4;
 	}
@@ -741,9 +702,9 @@ void Sc09Controller::updateScroll() {
 		FPController::updateScroll();
 		return;
 	}
-	const float targetX = (float)_spitter->getCenter().x - 10.0f;
-	const float targetY = (float)_spitter->getCenter().y;
-	if (fabsf(targetX - (float)hero()->getCenter().x) > 20.0f || fabsf((float)(targetY + 145.0f) - (float)hero()->getCenter().y) > 20.0f) {
+	const float targetX = _spitter->getCenterF().x - 10.0f;
+	const float targetY = _spitter->getCenterF().y;
+	if (fabsf(targetX - hero()->getCenterF().x) > 20.0f || fabsf((float)(targetY + 145.0f) - hero()->getCenterF().y) > 20.0f) {
 		if (_follow != nullptr) {
 			FPController::updateScroll();
 			return;

@@ -57,7 +57,7 @@ void Sc28Controller::doStartWork1() {
 	AniObject *worker = _scene->findAniObjectById(ANI_MAN_28, 0);
 	worker->setStatic(ST_MAN28_RIGHT, false);
 	const Common::Point heroPos = hero()->getPosition();
-	worker->setPosition(Common::Point(heroPos.x + 50, heroPos.y + 50));
+	worker->setOldAniPos(heroPos.x + 50, heroPos.y + 50, worker->_z);
 	worker->_z = hero()->_z;
 	worker->_flags |= 4;
 	if (!_scene->isQueueStarted(QU_SC28_LIFT1_WORK))
@@ -89,7 +89,7 @@ void Sc28Controller::tryFlies() {
 // CSc28Controller::DoEnterLift6 (18B360)
 void Sc28Controller::doEnterLift6() {
 	g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_DOORS", 15, "DoEnterLift6");
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	g_ngi->_aniHandler->detachAllObjects();
 	AniObject *aunt = _scene->findAniObjectById(ANI_TIOTIA, 1);
 	int queueId;
@@ -111,7 +111,7 @@ void Sc28Controller::doEnterLift5() {
 // CSc28Controller::DoEnterLift4 (18B4A8)
 void Sc28Controller::doEnterLift4() {
 	g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_DOORS", 15, "DoEnterLift4");
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	g_ngi->_aniHandler->detachAllObjects();
 	if (!_scene->isQueueStarted(QU_SC28_WMN_START) && !_scene->isQueueStarted(QU_WMN_SHOWBEFORE) &&
 			!_scene->isQueueStarted(QU_SC28_ENTERWMN) && !_scene->isQueueStarted(QU_SC28_WORKINSIDE) &&
@@ -137,7 +137,7 @@ void Sc28Controller::doEnterLift2() {
 void Sc28Controller::doEnterLift1() {
 	g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_DOORS", 15, "DoEnterLift1");
 	hero()->_objectFlags |= 8;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	g_ngi->_aniHandler->detachAllObjects();
 	if (!_scene->isQueueStarted(QU_SC28_LIFT1_START) && !_scene->isQueueStarted(QU_SC28_LIFT1_END))
 		_scene->runQueueWithAni(QU_SC28_LIFT1_START, hero(), 2);
@@ -167,7 +167,7 @@ void Sc28Controller::tryVtorpers() {
 		}
 		if (!started) {
 			// CLogger::WriteLog(1, ...)
-			warning("sc28::TryVtorPers: m_scene->RunQueue returned false!");
+			warning("sc28::TryVtorPers: m_scene->RunQueue() returned false!");
 		}
 		_headLeft = !_headLeft;
 	} else {
@@ -190,7 +190,7 @@ void Sc28Controller::tryVtorpers() {
 			started = _scene->runQueueObject(queue, nullptr, 3);
 			if (!started) {
 				// CLogger::WriteLog(1, ...)
-				warning("sc28::TryVtorPers: m_scene->RunQueue returned false!");
+				warning("sc28::TryVtorPers: m_scene->RunQueue() returned false!");
 			}
 		}
 		_vtorpersLeft = !_vtorpersLeft;
@@ -213,15 +213,15 @@ void Sc28Controller::onClickLift(uint lift) {
 		if (lift == 0)
 			staticsId = ST_MAN_RIGHT;
 	}
-	const Common::Point center = hero()->getCenter();
-	if (fabsf(x - (float)center.x) > 20.0f || fabsf(y - (float)hero()->getCenter().y) > 20.0f ||
+	const Vector2 center = hero()->getCenterF();
+	if (fabsf(x - center.x) > 20.0f || fabsf(y - hero()->getCenterF().y) > 20.0f ||
 			hero()->_movement || staticsId != hero()->_statics->_staticsId) {
 		if (!_scene->isQueueStarted(QU_SC28_WMN_START) && !_scene->isQueueStarted(QU_WMN_SHOWBEFORE) &&
 				!_scene->isQueueStarted(QU_SC28_ENTERWMN) && !_scene->isQueueStarted(QU_SC28_WORKINSIDE) &&
 				!_scene->isQueueStarted(QU_SC28_WMN_END) && !_scene->isQueueStarted(QU_SC28_LIFT1_END) &&
 				!_scene->isQueueStarted(QU_SC28_LIFT0_FINISH) && !_scene->isQueueStarted(QU_SC28_LIFT0_START)) {
 			if (!_walkQueue || (_lastTargetX - x) > 10.0f || (_lastTargetY - y) > 10.0f) {
-				MessageQueue *queue = mctlStartMove((int)x, (int)y, true, staticsId, false);
+				MessageQueue *queue = mctlStartMove(x, y, true, staticsId, false);
 				if (queue)
 					queue->addCommandToEnd(messageCommand("MSG_SC28_CLICKLIFT", 0, 2, Common::String::format("%d", lift).c_str()));
 			}
@@ -426,7 +426,7 @@ void Sc28Controller::onMessage(const Common::String &message, const Common::Stri
 		return;
 	}
 	if (message == "MSG_SC28_ENDCABIN" || message == "MSG_SC28_ENDLIFT6" || message == "MSG_SC28_ENDLIFT1") {
-		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 		g_ngi->_aniHandler->detachAllObjects();
 		g_ngi->_aniHandler->attachObject(hero()->_id);
 	} else if (message == "MSG_SC28_LIFT6INSIDE") {

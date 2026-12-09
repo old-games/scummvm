@@ -23,7 +23,9 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
+#include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -39,7 +41,8 @@ Selection::Selection() {
 	stub("Selection::Selection");
 }
 
-Selection::Selection(Scene *arg2) {
+// CSelection::CSelection (124508)
+Selection::Selection(Scene *scene) : GameObject(scene) {
 	stub("Selection::Selection");
 }
 
@@ -96,19 +99,23 @@ void Selection::recreateTexture() {
 	stub("Selection::recreateTexture");
 }
 
-float Selection::init(void *arg2) {
+// CSelection::Init (124904)
+void Selection::init(const XmlNode &node) {
 	stub("Selection::init");
-	return 0.0f;
+	initVisible(node);
+	_parent = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("parent", "")));
+	_color = node.attrColor("color", 0.0f, 0.0f, 0.0f, 0.0f);
+	_radius = node.attrInt("radius", 5);
+	_sigma = node.attrFloat("sigma", 50.0f);
+	_intensity = node.attrFloat("intensity", 1.0f);
 }
 
-int Selection::getXmlData(int *arg2, int arg3) {
+void Selection::getXmlData(Common::String &text) {
 	stub("Selection::getXmlData");
-	return 0;
 }
 
-bool Selection::setXmlData(void *arg2) {
-	stub("Selection::setXmlData");
-	return false;
+void Selection::setXmlData(const XmlNode &node) {
+	setXmlDataVisible(node);
 }
 
 void *Selection::update(uint32 arg2) {
@@ -183,12 +190,14 @@ void HitregionObject::renderDbg(float arg2, float arg3) {
 	stub("HitregionObject::renderDbg");
 }
 
-void HitregionObject::init(const Common::StringMap &values) {
-	_right = strtof(values.getValOrDefault("right").c_str(), nullptr);
-	_left = strtof(values.getValOrDefault("left").c_str(), nullptr);
-	_top = strtof(values.getValOrDefault("top").c_str(), nullptr);
-	_bottom = strtof(values.getValOrDefault("bottom").c_str(), nullptr);
-	_rect = values.getValOrDefault("type") == "rect";
+// CHitregionObject::Init (104EDC)
+void HitregionObject::init(const XmlNode &node) {
+	_serializable = node.attrBool("serializable", true); // CGObject::Init (FE930)
+	_right = node.attrFloat("right", 0.0f);
+	_left = node.attrFloat("left", 0.0f);
+	_top = node.attrFloat("top", 0.0f);
+	_bottom = node.attrFloat("bottom", 0.0f);
+	_rect = Common::String(node.attrStr("type", "")) == "rect";
 }
 
 VisComposition::VisComposition() {
@@ -248,7 +257,8 @@ MoveAniObject::MoveAniObject(MoveAniObject *arg2, uint32 arg3) {
 	stub("MoveAniObject::MoveAniObject");
 }
 
-MoveAniObject::MoveAniObject(Scene *arg2) {
+// CMoveAniObject::CMoveAniObject (112148)
+MoveAniObject::MoveAniObject(Scene *scene) : AniObject(scene) {
 	stub("MoveAniObject::MoveAniObject");
 }
 
@@ -276,9 +286,10 @@ int MoveAniObject::move(uint32 arg2) {
 	return 0;
 }
 
-int MoveAniObject::init(void *arg2) {
+// CMoveAniObject::Init (1123F4)
+void MoveAniObject::init(const XmlNode &node) {
 	stub("MoveAniObject::init");
-	return 0;
+	AniObject::init(node);
 }
 
 int MoveAniObject::update() {
@@ -290,7 +301,8 @@ MoveLineAniObject::MoveLineAniObject() {
 	stub("MoveLineAniObject::MoveLineAniObject");
 }
 
-MoveLineAniObject::MoveLineAniObject(Scene *arg2) {
+// CMoveLineAniObject::CMoveLineAniObject (1121F8)
+MoveLineAniObject::MoveLineAniObject(Scene *scene) : MoveAniObject(scene) {
 	stub("MoveLineAniObject::MoveLineAniObject");
 }
 
@@ -308,9 +320,10 @@ int MoveLineAniObject::move(uint32 arg2) {
 	return 0;
 }
 
-int MoveLineAniObject::init(void *arg2) {
+// CMoveLineAniObject::Init (1123FC)
+void MoveLineAniObject::init(const XmlNode &node) {
 	stub("MoveLineAniObject::init");
-	return 0;
+	MoveAniObject::init(node);
 }
 
 MoveCircleAniObject::MoveCircleAniObject() {
@@ -362,8 +375,10 @@ int MoveCircleAniObject::isStopped() {
 	return 0;
 }
 
-void MoveCircleAniObject::init(void *arg2) {
+// CMoveCircleAniObject::Init (112404): no builder makes the class
+void MoveCircleAniObject::init(const XmlNode &node) {
 	stub("MoveCircleAniObject::init");
+	MoveAniObject::init(node);
 }
 
 BezierSpline::BezierSpline() {
@@ -403,12 +418,13 @@ void BezierSpline::renderDbg() {
 	stub("BezierSpline::renderDbg");
 }
 
-Motion8Controller::Motion8Controller() {
+// CMotion8Controller::CMotion8Controller (11121C)
+Motion8Controller::Motion8Controller(Scene *scene, const XmlNode &node) : _scene(scene) {
 	stub("Motion8Controller::Motion8Controller");
-}
-
-Motion8Controller::Motion8Controller(Scene *arg2, void *arg3) {
-	stub("Motion8Controller::Motion8Controller");
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "GRID")
+			_grid.reset(new Motion8Grid(_scene, node[i]));
+	}
 }
 
 MessageQueue *Motion8Controller::update(uint32 arg2) {
@@ -435,12 +451,61 @@ int Motion8Controller::calcPath(float arg2, float arg3, int arg4, float arg5) {
 	return 0;
 }
 
-Motion8Grid::Motion8Grid() {
+// CMotion8Grid::CMotion8Grid (110CD8)
+Motion8Grid::Motion8Grid(Scene *scene, const XmlNode &node) : _scene(scene) {
 	stub("Motion8Grid::Motion8Grid");
-}
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 
-Motion8Grid::Motion8Grid(Scene *arg2, void *arg3) {
-	stub("Motion8Grid::Motion8Grid");
+	_sizeX = node.attrFloat("sizeX", 0.0f);
+	_sizeY = node.attrFloat("sizeY", 0.0f);
+	_startX = node.attrFloat("startX", 0.0f);
+	_startY = node.attrFloat("startY", 0.0f);
+	_width = node.attrInt("width", 0);
+	_hero = node.attrStr("hero", "");
+
+	// FindAni(heroScene, hero, 0) when the grid names a scene
+	Scene *heroScene = _scene;
+	const Common::String heroSceneName = node.attrStr("heroScene", "");
+	if (!heroSceneName.empty())
+		heroScene = g_ngi->findScene(ids.find(heroSceneName.c_str()));
+	AniObject *hero = heroScene ? heroScene->findAniObjectById(ids.find(_hero.c_str()), 0) : nullptr;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+
+		if (child.name() == "CELL") {
+			Motion8Cell cell;
+			cell._pass = child.attrInt("pass", 2);
+			_cells.push_back(cell);
+		}
+
+		if (child.name() == "MOVEITEM") {
+			Move8Item item;
+			item._static = child.attrStr("static", "");
+			Statics *statics = hero ? hero->getStatic(ids.find(item._static.c_str())) : nullptr;
+			if (!statics) {
+				// the original uses the null pointer
+				warning("STUB/untested: CMotion8Grid::CMotion8Grid: no statics %s for the MOVEITEM", item._static.c_str());
+				continue;
+			}
+			// the size of the texture of the statics
+			statics->loadTexture();
+			item._halfWidth = statics->getDimensions().x * 0.5f;
+			item._height = statics->getDimensions().y;
+			statics->unloadTexture();
+			const int dir = child.attrInt("dir", 0);
+			item._id = child.attrStr("id", "");
+			item._stepXName = child.attrStr("stepX", "");
+			item._stepYName = child.attrStr("stepY", "");
+			item._stepX = child.attrFloat("stepX", 0.0f);
+			item._stepY = child.attrFloat("stepY", 0.0f);
+			if (!_moveItems.contains(dir))
+				_moveItems[dir] = item;
+		}
+	}
+
+	if (_moveItems.size() != 8)
+		debugC(1, kDebugXML, "CMotion8Grid init failed");
 }
 
 MessageQueue *Motion8Grid::update(uint32 arg2) {

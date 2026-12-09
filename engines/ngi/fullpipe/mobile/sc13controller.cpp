@@ -50,14 +50,14 @@ Sc13Controller::~Sc13Controller() {
 
 // CSc13Controller::EnableSwitchToL (177A98)
 void Sc13Controller::enableSwitchToL(bool enable) {
-	BehaviorMove *queue = _scene->_behaviorController->getAniQueue(_guard->_id, QU_STR_RTOL);
+	BehaviorMove *queue = _scene->_behaviorController->getAniQueue(_guard->getKey(), QU_STR_RTOL);
 	queue->setEnabled(enable);
 	queue->_percent = enable;
 }
 
 // CSc13Controller::EnableSwitchToR (177AB8)
 void Sc13Controller::enableSwitchToR(bool enable) {
-	BehaviorMove *queue = _scene->_behaviorController->getAniQueue(_guard->_id, QU_STR_LTOR);
+	BehaviorMove *queue = _scene->_behaviorController->getAniQueue(_guard->getKey(), QU_STR_LTOR);
 	queue->setEnabled(enable);
 	queue->_percent = enable;
 }
@@ -69,7 +69,7 @@ void Sc13Controller::doShowGum() {
 
 // CSc13Controller::DoEatGum (177AEC)
 void Sc13Controller::doEatGum() {
-	BehaviorMove *chew = _scene->_behaviorController->getAniQueue(_guard->_id, QU_STR_CHEW);
+	BehaviorMove *chew = _scene->_behaviorController->getAniQueue(_guard->getKey(), QU_STR_CHEW);
 	if (chew) {
 		chew->_percent = 715827882;
 		chew->_delay = 0;
@@ -78,12 +78,12 @@ void Sc13Controller::doEatGum() {
 
 // CSc13Controller::DoPluuGum (177B18)
 void Sc13Controller::doPluuGum() {
-	BehaviorMove *chew = _scene->_behaviorController->getAniQueue(_guard->_id, QU_STR_CHEW);
+	BehaviorMove *chew = _scene->_behaviorController->getAniQueue(_guard->getKey(), QU_STR_CHEW);
 	if (chew) {
 		chew->_percent = 0;
 		chew->_delay = 36;
 	}
-	BehaviorMove *spit = _scene->_behaviorController->getAniQueue(_guard->_id, QU_STR_PLUU);
+	BehaviorMove *spit = _scene->_behaviorController->getAniQueue(_guard->getKey(), QU_STR_PLUU);
 	if (spit) {
 		spit->_percent = 214748364;
 		spit->_delay = 10;
@@ -92,12 +92,12 @@ void Sc13Controller::doPluuGum() {
 
 // CSc13Controller::DoUneatGum (177B64)
 void Sc13Controller::doUneatGum() {
-	BehaviorMove *chew = _scene->_behaviorController->getAniQueue(_guard->_id, QU_STR_CHEW);
+	BehaviorMove *chew = _scene->_behaviorController->getAniQueue(_guard->getKey(), QU_STR_CHEW);
 	if (chew) {
 		chew->_percent = 0;
 		chew->_delay = 36;
 	}
-	BehaviorMove *spit = _scene->_behaviorController->getAniQueue(_guard->_id, QU_STR_PLUU);
+	BehaviorMove *spit = _scene->_behaviorController->getAniQueue(_guard->getKey(), QU_STR_PLUU);
 	if (spit) {
 		spit->_percent = 0;
 		spit->_delay = 36;
@@ -316,12 +316,12 @@ void Sc13Controller::updateScroll() {
 	FPController::updateScroll();
 	if (!controllerRunsSceneLogic())
 		return;
-	if (_heroLeft && hero()->getCenter().x < 1022.0f) {
+	if (_heroLeft && hero()->getCenterF().x < 1022.0f) {
 		_scene->runQueue(QU_STR_RTOL);
 		_heroLeft = false;
 		return;
 	}
-	if (!_heroLeft && hero()->getCenter().x > 1022.0f) {
+	if (!_heroLeft && hero()->getCenterF().x > 1022.0f) {
 		_scene->runQueue(QU_STR_LTOR);
 		_heroLeft = true;
 	}
@@ -334,7 +334,7 @@ void Sc13Controller::onUpdate(uint32 elapsed) {
 		return;
 	bool heroRight = false;
 	if (isState(sO_Bridge, sO_Convoluted))
-		heroRight = hero()->getCenter().x >= 1022.0f;
+		heroRight = hero()->getCenterF().x >= 1022.0f;
 	getGameLoaderInteractionController()->setActive("INT_095", 0, 0, heroRight ? 0.0f : 1.0f, 0.0f);
 }
 

@@ -23,14 +23,27 @@
 #define NGI_XMLNODE_H
 
 #include "common/array.h"
+#include "common/hash-str.h"
 #include "common/path.h"
+#include "common/ptr.h"
 #include "common/str.h"
+
+namespace Common {
+class SeekableReadStream;
+}
 
 namespace NGI {
 
 struct XmlVector2 {
 	float x = 0;
 	float y = 0;
+};
+
+struct XmlVector4 {
+	float x = 0;
+	float y = 0;
+	float z = 0;
+	float w = 0;
 };
 
 struct XmlColor {
@@ -57,8 +70,8 @@ public:
 	bool checkChild(const char *name) const;
 	/** CXmlNode::Child and operator[] with a name: first child with the name, else an empty node */
 	const XmlNode &child(const char *name) const;
-	/** CXmlNode::operator[] with an index */
-	const XmlNode &operator[](uint index) const { return *_children[index]; }
+	/** CXmlNode::operator[] with an index (129B3C): the node itself when it has no such child */
+	const XmlNode &operator[](uint index) const;
 	const XmlNode &operator[](const char *name) const { return child(name); }
 	/** CXmlNode::ChildCount, AttrCount */
 	uint childCount() const { return _children.size(); }
@@ -72,7 +85,13 @@ public:
 	float attrFloat(const char *name, float defaultValue) const;
 	/** CXmlNode::AttrVector2: "x y", the numbers are separated by one space, a missing one is 0 */
 	XmlVector2 attrVector2(const char *name, float defaultX, float defaultY) const;
-	/** CXmlNode::AttrColor: "r g b a" */
+	/** CXmlNode::AttrVector4 (12A830): "x y z w", a missing number is 0 */
+	XmlVector4 attrVector4(const char *name, float defaultX, float defaultY, float defaultZ, float defaultW) const;
+	/** CXmlNode::Attr(index) (129C50): out of range gives the first attribute and a log line;
+	    the order is the parser's, not the file's */
+	const char *attrName(uint index) const;
+	const char *attrValue(uint index) const;
+	/** CXmlNode::AttrColor (12A93C): "a r g b", the defaults are given as r g b a */
 	XmlColor attrColor(const char *name, float defaultR, float defaultG, float defaultB, float defaultA) const;
 
 	/** CXmlNode::Append / AppendAttr: for loaders that build the tree; the parent owns the node */
@@ -87,10 +106,15 @@ private:
 	Common::Array<Common::String> _attrValues;
 
 	const Common::String *findAttr(const char *name) const;
+	bool attrSlot(uint index, uint &slot) const;
 };
 
 /** CXmlDocument::ParseFile: the file as a tree, the document node has the root as its only child */
 XmlNode *loadXmlDocument(const Common::Path &path);
+/** CXmlDocument::Parse: from a stream, which is taken over; needs the <?xml?> header */
+XmlNode *loadXmlDocument(Common::SeekableReadStream *stream, const Common::String &name);
+/** CXmlDocument::Parse: from the text of a file (the files of SaveFiles) */
+XmlNode *parseXmlDocument(const Common::String &text, const Common::String &name);
 
 } // End of namespace NGI
 
