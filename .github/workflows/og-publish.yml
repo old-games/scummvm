@@ -4,6 +4,8 @@
 # Включается меткой `publish` на PR в og:
 # - повесили метку — публикуется последняя успешная сборка PR (без пересборки);
 # - пока метка висит, каждая новая успешная сборка PR заменяет пре-релиз;
+# - macOS необязательна: если не собралась только она, пре-релиз публикуется без dmg
+#   и заменяется полным, когда macOS дособерётся (перезапуск — og-retry.yml или руками);
 # - метку сняли или PR закрыт/смержен — пре-релиз и его тег удаляются.
 # У PR один пре-релиз: тег test-pr<номер>-<версия сборки>, например test-pr4-og.17-febfb73.
 name: OG publish test build
@@ -36,7 +38,8 @@ jobs:
     if: >-
       (github.event_name == 'workflow_run'
         && github.event.workflow_run.event == 'pull_request'
-        && github.event.workflow_run.conclusion == 'success'
+        && (github.event.workflow_run.conclusion == 'success'
+          || github.event.workflow_run.conclusion == 'failure')
         && github.event.workflow_run.head_repository.full_name == github.repository)
       || (github.event_name == 'pull_request'
         && github.event.action == 'labeled'
@@ -62,19 +65,31 @@ jobs:
             sha=$(jq -r .pull_request.head.sha "$GITHUB_EVENT_PATH")
             pr=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
             run=$(gh run list -R "$REPO" --workflow og-build.yml --branch "$branch" --event pull_request \
-              --status success --limit 20 --json databaseId,headSha \
+              --status completed --limit 20 --json databaseId,headSha \
               --jq "[.[] | select(.headSha == \"$sha\")][0].databaseId // empty")
             if [ -z "$run" ]; then
-              echo "::notice::Успешной сборки последнего коммита PR #$pr ещё нет — пре-релиз появится, когда она закончится"
+              echo "::notice::Законченной сборки последнего коммита PR #$pr ещё нет — пре-релиз появится, когда она закончится"
               exit 0
             fi
           fi
-          echo "PR #$pr, ветка $branch, коммит $sha, сборка $run"
+
+          # macOS необязательна (раннеров macOS arm64 у GitHub часто нет): публикуем, если
+          # собрались все остальные задачи; когда macOS дособерётся, пре-релиз заменится полным
+          jobs=$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100")
+          notready=$(echo "$jobs" | jq -r '[.jobs[] | select(.name != "GitHub Release"
+            and (.name | startswith("macOS") | not) and .conclusion != "success") | .name] | join(", ")')
+          macos=$(echo "$jobs" | jq -r '[.jobs[] | select(.name | startswith("macOS")) | (.conclusion // .status)][0] // "none"')
+          if [ -n "$notready" ]; then
+            echo "Сборка $run: не собрались $notready — не публикуем"
+            exit 0
+          fi
+          echo "PR #$pr, ветка $branch, коммит $sha, сборка $run, macOS: $macos"
           {
             echo "pr=$pr"
             echo "branch=$branch"
             echo "sha=$sha"
             echo "run=$run"
+            echo "macos=$macos"
           } >> "$GITHUB_OUTPUT"
 
       - name: Download build
@@ -92,6 +107,7 @@ jobs:
           BRANCH: ${{ steps.find.outputs.branch }}
           SHA: ${{ steps.find.outputs.sha }}
           RUN: ${{ steps.find.outputs.run }}
+          MACOS: ${{ steps.find.outputs.macos }}
         run: |
           # Версия сборки — из имени артефакта: scummvm-og.17-febfb73-android-arm64-v8a
           first=$(ls dist | head -n1)
@@ -107,6 +123,12 @@ jobs:
             gh release delete "$old" -R "$REPO" --yes --cleanup-tag
           done
 
+          if [ "$MACOS" = success ]; then
+            mac="- macOS — dmg, Apple Silicon, macOS 15+; сборка не подписана: правый клик по ScummVM.app → «Открыть»"
+          else
+            mac="- macOS — в этой сборке нет: сборка macOS не прошла (обычно GitHub не дал раннер); появится, когда она дособерётся"
+          fi
+
           notes=$(cat <<EOF
           Тестовая сборка PR #$PR «$title» (ветка \`$BRANCH\`), версия \`$name\`.
 
@@ -114,7 +136,7 @@ jobs:
 
           - Windows — zip, распаковать и запустить scummvm.exe
           - Linux — AppImage (chmod +x)
-          - macOS — dmg, Apple Silicon, macOS 15+; сборка не подписана: правый клик по ScummVM.app → «Открыть»
+          $mac
           - Android — APK «ScummVM OG» (arm64-v8a), ставится поверх предыдущей сборки OG
 
           Сборка: $GITHUB_SERVER_URL/$REPO/actions/runs/$RUN

@@ -1,6 +1,6 @@
 # Сборка ScummVM OG (форк old-games) под Windows, Linux, macOS и Android.
 # Артефакты — на PR в og (ветки ru/*, ci/* собираются только через PR, можно черновой)
-# и на push в og; релиз на GitHub — на тег og-ГГГГММДД.
+# и на push в og; релиз на GitHub — на тег og-ГГГГММДД. macOS необязательна (см. задачу release).
 name: OG build
 
 on:
@@ -295,7 +295,15 @@ jobs:
 
   release:
     name: GitHub Release
-    if: github.ref_type == 'tag'
+    # macOS необязательна (раннеров macOS arm64 у GitHub часто нет): релиз создаётся, когда
+    # собрались Linux, Windows и Android. Если macOS дособерётся позже («Re-run failed jobs» —
+    # og-retry.yml или руками — перезапускает и эту задачу), dmg догружается в тот же релиз.
+    if: >-
+      github.ref_type == 'tag' && !cancelled()
+      && needs.version.result == 'success'
+      && needs.linux.result == 'success'
+      && needs.windows.result == 'success'
+      && needs.android.result == 'success'
     needs: [version, linux, windows, macos, android]
     runs-on: ubuntu-latest
     permissions:
@@ -305,10 +313,19 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Create release
+      - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
+          MACOS: ${{ needs.macos.result }}
         run: |
           ls -l dist
-          gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" \
-            --title "ScummVM OG $GITHUB_REF_NAME" --generate-notes
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Релиз уже есть (перезапуск) — догружаю файлы"
+            gh release upload "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" \
+              --title "ScummVM OG $GITHUB_REF_NAME" --generate-notes
+          fi
+          if [ "$MACOS" != success ]; then
+            echo "::warning::Релиз без macOS (сборка macOS: $MACOS). Перезапустите её (Re-run failed jobs) — dmg догрузится в релиз"
+          fi
