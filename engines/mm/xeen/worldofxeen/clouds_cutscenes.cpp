@@ -876,7 +876,8 @@ bool CloudsCutscenes::showCloudsEnding3() {
 			}
 
 			_mirrBack.draw(0, 0);
-			attackSprites.draw(0, 2, monPos);
+			// The monster is hit: frame 3 of the attack sprite, as in the original
+			attackSprites.draw(0, 3, monPos);
 			_mirror.draw(0, 0);
 			kingCord.draw(0, 0, Common::Point(0, 85), SPRFLAG_800);
 			kingCord.draw(0, 1, Common::Point(220, 85), SPRFLAG_800);
