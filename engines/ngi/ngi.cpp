@@ -86,6 +86,7 @@ NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
 	Engine(syst),
 	_gameDescription(gameDesc),
 	_gameVersion(gameDesc->gameVersion),
+	_engineLine(gameDesc->engineLine),
 	_rnd("ngi"),
 	_renderResources(new RenderResources()),
 	_gameProject(nullptr),
@@ -324,11 +325,8 @@ Common::Error NGIEngine::initGame() {
 
 	switch (getGameGID()) {
 	case GID_FULLPIPE:
-		if (!loadGam("fullpipe.gam", scene))
-			return Common::kNoGameDataFoundError;
-		break;
 	case GID_MDREAM:
-		if (!loadGam("new.gam", scene))
+		if (!loadGam(getGameFile(), scene))
 			return Common::kNoGameDataFoundError;
 		break;
 	default:
@@ -710,7 +708,7 @@ Common::Error NGIEngine::run() {
 			_updateTicks = 0;
 			_globalPalette = &_defaultPalette;
 
-			loadGam("fullpipe.gam");
+			loadGam(getGameFile());
 			_needRestart = false;
 		}
 
@@ -1039,7 +1037,11 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	const bool hadModal = _modalObject != nullptr || hadDialog;
 	if (hadDialog)
 		redraw = true;
-	if (!_modalObject && (timedUpdates || _flgGameIsRunning)) {
+	// CGame::Update (FE5C4): a movie that plays is updated instead of UpdateContent
+	const bool moviePlays = timedUpdates && _moviePlayer && _moviePlayer->isPlaying();
+	if (moviePlays)
+		_moviePlayer->update();
+	if (!moviePlays && !_modalObject && (timedUpdates || _flgGameIsRunning)) {
 		redraw |= _gameLoader->updateContent(elapsed);
 		if (!hadDialog) {
 			if (timedUpdates)

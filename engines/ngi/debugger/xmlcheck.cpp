@@ -87,6 +87,7 @@ struct XmlCheck {
 	static void checkSlider(Scene &scene);
 	static void checkRenderResources(Scene &scene);
 	static void checkPhaseTextures(Scene &scene);
+	static void checkMovementRun(Scene &scene);
 	static void checkButton(Scene &scene);
 	static void checkGuiText(Scene &scene);
 	static void checkGuiTextButton(Scene &scene);
@@ -115,6 +116,7 @@ struct XmlCheck {
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
+	static void checkQueueCommands();
 };
 
 namespace {
@@ -205,6 +207,14 @@ void checkDocument() {
 	check(root.child("TWO").first().name() == "THREE" && root[2].attrInt("n", 0) == 3, "document: tree shape");
 	check(&root.child("TWO")[7u] == &root.child("TWO") && &root.child("TWO")[0u] == &root.child("TWO").first() && &root.child("TWO").first()[0u] == &root.child("TWO").first(),
 		"CXmlNode::operator[] with an index: past the children, or without children, the node itself");
+	check(&root["TWO"] == &root.child("TWO") && &root["NOPE"] == &root && &root.child("TWO")["NOPE"] == &root.child("TWO"),
+		"CXmlNode::operator[] with a name: the child, or (log line) the node itself when none is there or the node has no children");
+	check(&root.last() == &root[2] && &root.first().next() == &root[1] && &root[2].prev() == &root[1] && root[2].next().empty() && root.first().prev().empty(),
+		"CXmlNode::Last, Next, Prev: the siblings, an empty node at the ends");
+	check(&root.first().next("ONE") == &root[2] && root.first().next("THREE").empty() && &root[2].prev("ONE") == &root[0u] && root[0u].prev("ONE").empty() && &root[1].next("ONE") == &root[2],
+		"CXmlNode::Next, Prev with a name: the next or previous sibling of the name, else an empty node");
+	check(&root[1].parent() == &root && root.parent().name() == "" && &root.child("TWO").first().root() == document.get() && &document->root() == document.get() && document->parent().empty(),
+		"CXmlNode::Parent, Root: the parent, the top of the tree");
 
 	// the order of the attributes is the order of the parser, so they are compared as a set
 	Common::Array<Common::String> pairs;
@@ -238,6 +248,25 @@ void checkDocument() {
 	check(text.x == 0 && text.y == 0 && text.z == 0 && text.w == 0, "attrVector4: no numbers");
 	const XmlVector4 defaults = node.attrVector4("missing", 7, 8, 9, 10);
 	check(defaults.x == 7 && defaults.y == 8 && defaults.z == 9 && defaults.w == 10, "attrVector4: the defaults of a missing attribute");
+	const XmlVector3 triple = node.attrVector3("v3", 9, 9, 9);
+	check(triple.x == 5 && triple.y == 6 && triple.z == 7, "CXmlNode::AttrVector3: three numbers");
+	const XmlVector3 triple2 = node.attrVector3("v1", 9, 9, 9);
+	check(triple2.x == 0.5f && triple2.y == 0 && triple2.z == 0, "CXmlNode::AttrVector3: a missing number is 0");
+	const XmlVector3 triple3 = node.attrVector3("missing", 7, 8, 9);
+	check(triple3.x == 7 && triple3.y == 8 && triple3.z == 9, "CXmlNode::AttrVector3: the defaults of a missing attribute");
+	Common::ScopedPtr<XmlNode> arrays(parseText("<?xml version=\"1.0\"?><A pts=\"1 2,3.5 4,5 6\" big=\"12345678901234\" neg=\"-7\"/>"));
+	if (arrays) {
+		Common::Array<XmlVector2> fallback;
+		XmlVector2 dflt;
+		dflt.x = 4;
+		dflt.y = 5;
+		fallback.push_back(dflt);
+		const Common::Array<XmlVector2> points = arrays->first().attrArrVector2("pts", fallback);
+		check(points.size() == 3 && points[0].x == 1 && points[0].y == 2 && points[1].x == 3.5f && points[1].y == 4 && points[2].x == 5 && points[2].y == 6, "CXmlNode::AttrArrVector2: pairs split at commas and spaces");
+		const Common::Array<XmlVector2> same = arrays->first().attrArrVector2("none", fallback);
+		check(same.size() == 1 && same[0].x == 4 && same[0].y == 5, "CXmlNode::AttrArrVector2: the default list of a missing attribute");
+		check(arrays->first().attrInt64("big", -1) == 12345678901234LL && arrays->first().attrInt64("neg", 5) == -7 && arrays->first().attrInt64("none", -1) == -1, "CXmlNode::AttrInt64: 64 bits, the default of a missing attribute");
+	}
 	const XmlVector2 pair = node.attrVector2("v4", 0, 0);
 	check(pair.x == 1 && pair.y == 2, "attrVector2 is as it was");
 	const XmlVector4 doubled = node.attrVector4("dbl", 9, 9, 9, 9);
@@ -320,7 +349,7 @@ void checkSelections(Scene &scene) {
 
 void checkAnis(Scene &scene) {
 	AniObject *boy = scene.findAniObjectById(idOf("ANI_BOY"), 0);
-	check(boy != nullptr && boy->_staticsList.size() == 2 && boy->_statics && boy->_statics->_staticsId == idOf("ST_BOY_EMPTY"), "MOVEANI: the statics are loaded, static= is the initial one");
+	check(boy != nullptr && boy->_staticsList.size() == 2 && boy->currStatics() && boy->currStatics()->_staticsId == idOf("ST_BOY_EMPTY"), "MOVEANI: the statics are loaded, static= is the initial one");
 	AniObject *girl = scene.findAniObjectById(idOf("ANI_GIRL"), 0);
 	check(girl != nullptr && girl->_staticsList.size() == 1 && girl->_movements.empty() && girl->_lastMovementId == 0, "MOVELINEANI: loaded as an animation, no movement");
 
@@ -332,7 +361,7 @@ void checkAnis(Scene &scene) {
 	check(egg->_staticsList[0]->_staticsName == "empty" || egg->_staticsList[1]->_staticsName == "empty", "STATICS: the title default");
 	Statics *lower = egg->getStatic(idOf("ST_EGBR_HEADLOWER"));
 	check(lower && lower->_delayRelative == 0 && lower->_objectFlags == 5 && lower->_someX == 59, "STATICS: delayRelative is not read, flags are, the offset is kept negated (-59.5 gives 59)");
-	check(egg->_statics == egg->_staticsList[0], "OLDANI: without static= the statics with the lowest id is the initial one");
+	check(egg->currStatics() == egg->_staticsList[0], "OLDANI: without static= the statics with the lowest id is the initial one");
 	warning("XMLCHECK info OLDANI x 241.75 y 428.25 with the offset of its statics: top left %.2f,%.2f", egg->topLeftXF(), egg->topLeftYF());
 	check(egg->_lastMovementId == idOf("MV_EGBR_SIGH"), "OLDANI: movement= is kept as the last movement");
 	Movement *sigh = egg->getMovement(idOf("MV_EGBR_SIGH"));
@@ -341,12 +370,12 @@ void checkAnis(Scene &scene) {
 	if (!sigh)
 		return;
 	check(sigh->_prevStepX == 2 && sigh->_nextStepX == 1 && sigh->_nextStepY == 2, "MOVEMENT: the steps (2.5 gives 2)");
-	check(sigh->_phases.size() == 4 && sigh->_framePosOffsets.size() == 4 && sigh->_phases[3] == sigh->_nextStatic && sigh->_prevStatic == lower, "MOVEMENT: 3 phases and the end statics, the end statics are found");
-	if (sigh->_phases.size() != 4)
+	check(sigh->_phases.size() == 3 && sigh->_framePosOffsets.size() == 3 && sigh->_prevStatic == lower && sigh->_nextStatic, "MOVEMENT: 3 phases (the end statics is no phase), the statics are found");
+	if (sigh->_phases.size() != 3)
 		return;
 	const Phase *second = sigh->_phases[1];
 	check(second->_soundId == idOf("SND_1_002") && second->_loopSound && second->_delayMs == 2 && second->_delayRelative == 1 && second->_flags == 3 && second->_x == 4 && second->_y == -6, "PHASE: sound, cycled, delay, flags, x y");
-	check(second->_command && second->_command->_cmd == kCmdSetLogic && second->_command->_messageNum == 7, "PHASE: the COMMAND child");
+	check(second->_command && second->_command->_cmd == kCmdUser && second->_command->getParamString("type", "") == "SET_LOGIC" && second->_command->getParamInt("state", 0) == 7, "PHASE: the COMMAND child");
 	check(!sigh->_phases[2]->_loopSound && sigh->_phases[2]->_soundId == 0, "PHASE: cycled without a sound is not read");
 	check(sigh->_phases[2]->getTexture()->getFileName().toString('/').hasSuffix(".003.png"), "PHASE: the index of the file is the index among the children (a foreign child counts)");
 }
@@ -540,6 +569,7 @@ void checkSceneFile(const Common::String &path) {
 	XmlCheck::checkSlider(scene);
 	XmlCheck::checkRenderResources(scene);
 	XmlCheck::checkPhaseTextures(scene);
+	XmlCheck::checkMovementRun(scene);
 	XmlCheck::checkDialog(scene);
 	XmlCheck::checkButton(scene);
 	XmlCheck::checkGuiText(scene);
@@ -589,7 +619,7 @@ void XmlCheck::checkGui(Scene &scene) {
 		const float x = ladder->_x - wide;
 		check(buttonB->_texture == ladder->_picture && buttonB->_textures[GuiButton::kPressed] == tube->_picture && !buttonB->_textures[GuiButton::kSelected] && !buttonB->_textures[GuiButton::kDisabled], "BUTTON: the textures are those of the paths of the pictures (D131)");
 		check(buttonB->_pos == Common::Point(static_cast<int>(x), static_cast<int>(ladder->_y)), "BUTTON: the position of the first picture, fitTo left moves it by the margin");
-		check(buttonB->_z == 5 && buttonB->_size == Common::Point(7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->_active && buttonB->_visible && buttonB->_filter == 2 && buttonB->_scrolling,
+		check(buttonB->_z == 5 && buttonB->_size == Common::Point(7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->isActive() && buttonB->isVisible() && buttonB->_filter == 2 && buttonB->_scrolling,
 			"ELEMENT: z (float cut to int), w, h, hitAlpha, cursor, active, visible, filter, scrolling");
 		check(buttonB->_pressSound == idOf("SND_1_001") && buttonB->_selectSound == idOf("SND_1_002") && buttonB->_inactiveSound == idOf("SND_1_001") && buttonB->_helpPart == idOf("SND_1_002") && buttonB->_helpDelay == 300 &&
 			buttonB->_talkPressed == idOf("SND_1_001") && buttonB->_talkSelected == idOf("SND_1_002") && buttonB->_talkSelectedDelay == 77, "BUTTON: press, select, deactive_press, help, delay, tk_pressed, tk_selected, tk_selected_delay");
@@ -604,7 +634,7 @@ void XmlCheck::checkGui(Scene &scene) {
 	GuiButton *buttonC = dynamic_cast<GuiButton *>(gui.getElement("BTN_C"));
 	check(buttonC && buttonC->_pos == Common::Point(static_cast<int>(ladder->_x), static_cast<int>(ladder->_y)), "BUTTON: without x and y the position is the one of the first picture with an id (tex_pressed)");
 	check(buttonC && buttonC->_offsets[GuiButton::kSelected] == Common::Point(static_cast<int>(tube->_x - ladder->_x), static_cast<int>(tube->_y - ladder->_y)) && buttonC->_offsets[GuiButton::kPressed] == Common::Point(), "BUTTON: the offset of the selected picture");
-	check(buttonC && buttonC->_cursor == 1 && buttonC->_hitAlpha == 128 && buttonC->_active && !buttonC->_visible && !buttonC->_scrolling && buttonC->_filter == 0 && buttonC->_z == 0 && buttonC->_size == Common::Point() &&
+	check(buttonC && buttonC->_cursor == 1 && buttonC->_hitAlpha == 128 && buttonC->isActive() && !buttonC->isVisible() && !buttonC->_scrolling && buttonC->_filter == 0 && buttonC->_z == 0 && buttonC->_size == Common::Point() &&
 		buttonC->_helpDelay == 1500 && buttonC->_talkSelectedDelay == 1000 && buttonC->_pressSound == 0 && buttonC->_helpPart == 0, "ELEMENT, BUTTON: the defaults");
 
 	GuiButton *buttonCommon = dynamic_cast<GuiButton *>(gui.getElement("BTN_COMMON"));
@@ -626,12 +656,12 @@ void XmlCheck::checkGui(Scene &scene) {
 		const Graphics::PixelFormat format = g_ngi->_backgroundSurface.format;
 		Graphics::ManagedSurface drawn(1066, 600, format);
 		Graphics::ManagedSurface expected(1066, 600, format);
-		const bool visible = check1->_visible;
+		const bool visible = check1->isVisible();
 		const bool checked = check1->_checked;
 		Texture *plain = check1->_texture;
 		Texture *disabled = check1->_textures[GuiButton::kDisabled];
 		Texture *pressed = check1->_textures[GuiButton::kPressed];
-		check1->_visible = true;
+		check1->setVisible(true);
 		check1->_textures[GuiButton::kDisabled] = tube->_picture;
 		check1->_textures[GuiButton::kPressed] = ladder->_picture;
 		check1->loadTexture();
@@ -676,7 +706,7 @@ void XmlCheck::checkGui(Scene &scene) {
 		check1->_textures[GuiButton::kDisabled] = disabled;
 		check1->_textures[GuiButton::kPressed] = pressed;
 		check1->_checked = checked;
-		check1->_visible = visible;
+		check1->setVisible(visible);
 	}
 
 	GuiSlider *slider = dynamic_cast<GuiSlider *>(gui.getElement("SLD"));
@@ -756,8 +786,8 @@ void XmlCheck::checkSlider(Scene &scene) {
 		}
 	}
 	check(opaqueX > 0, "SLIDER: the texture has an opaque pixel");
-	slider->_visible = true;
-	slider->_active = true;
+	slider->setVisible(true);
+	slider->setActive(true);
 	slider->_scrolling = false;
 	const float sceneX = static_cast<float>(scene._x);
 	const float sceneY = static_cast<float>(scene._y);
@@ -769,9 +799,9 @@ void XmlCheck::checkSlider(Scene &scene) {
 		check(!slider->hitScene(left + clearX, top + clearY), "SLIDER: no hit on a transparent pixel");
 	check(slider->hitScene(left + opaqueX + 0.4f, top + opaqueY + 0.4f) && !slider->hitScene(left, top + opaqueY) && !slider->hitScene(left + opaqueX, top) && !slider->hitScene(left + dims.x + 3, top + opaqueY),
 		"SLIDER: the point is rounded, at or left of the top left and outside the texture do not hit");
-	slider->_visible = false;
+	slider->setVisible(false);
 	check(!slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: an invisible slider is not hit");
-	slider->_visible = true;
+	slider->setVisible(true);
 	slider->_hitAlpha = 255;
 	if (clearX > 0)
 		check(!slider->hitScene(left + clearX, top + clearY), "SLIDER: hitAlpha is the threshold of the alpha");
@@ -789,7 +819,7 @@ void XmlCheck::checkSlider(Scene &scene) {
 	slider->render(target, Vector2{10.0f, 20.0f});
 	check(target.getPixel(drawX - 10 + opaqueX, drawY - 20 + opaqueY) != 0, "SLIDER: a scrolling slider is drawn minus the scroll");
 	target.clear(0);
-	slider->_visible = false;
+	slider->setVisible(false);
 	slider->render(target, Vector2{0.0f, 0.0f});
 	bool empty = true;
 	for (int y = 0; y < target.h && empty; y++) {
@@ -801,7 +831,7 @@ void XmlCheck::checkSlider(Scene &scene) {
 		}
 	}
 	check(empty, "SLIDER: an invisible slider draws nothing");
-	slider->_visible = true;
+	slider->setVisible(true);
 	slider->_scrolling = false;
 
 	check(slider->unloadTexture() == memory && !slider->_texture->isTextureLoaded() && slider->unloadTexture() == 0, "SLIDER: Unload frees the pixels at count 0 and answers the size");
@@ -882,12 +912,77 @@ void XmlCheck::checkRenderResources(Scene &scene) {
 	}
 }
 
+// CMovement::Start (EFC96), SetNext, SetCurFrame, Stop, GetMovementSize, IsSlidingEnd
+void XmlCheck::checkMovementRun(Scene &scene) {
+	AniObject *egg = scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0);
+	Movement *sigh = egg ? egg->getMovement(idOf("MV_EGBR_SIGH")) : nullptr;
+	if (!sigh || sigh->_phases.size() != 3) {
+		check(false, "MOVEMENT run: the synthetic animation is there");
+		return;
+	}
+
+	const Dims first = sigh->_phases[0]->getDimensions();
+	float x = 100.0f;
+	float y = 50.0f;
+	bool running = sigh->start(x, y, -1, first.x, first.y, 1.0f, 1.0f, 0.0f, false, false, false, true);
+	check(running && sigh->_curFrame == 0 && sigh->_stopFrame == 2 && !sigh->_reverse && sigh->_timerRuns && sigh->_slideX == 0.0f,
+		"CMovement::Start: +88 is the first phase, +92 the last (size - 1)");
+	check(x == 100.0f + sigh->_prevStepX && y == 50.0f + sigh->_prevStepY, "CMovement::Start: the top left moves by the previous step");
+
+	running = sigh->setNext(x, y, false, false, 1.0f, 1.0f, 0.0f, true);
+	check(running && sigh->_curFrame == 1, "CMovement::SetNext: the next phase");
+	running = sigh->setNext(x, y, false, false, 1.0f, 1.0f, 0.0f, true);
+	check(running && sigh->_curFrame == 2, "CMovement::SetNext: the last phase");
+	check(!sigh->setNext(x, y, false, false, 1.0f, 1.0f, 0.0f, true) && sigh->_curFrame == 2, "CMovement::SetNext: false behind the last phase unless cycled");
+	sigh->_cycled = true;
+	check(sigh->setNext(x, y, false, false, 1.0f, 1.0f, 0.0f, true) && sigh->_curFrame == 0, "CMovement::SetNext: a cycled movement wraps to the first phase");
+	sigh->_cycled = false;
+
+	sigh->setCurFrame(x, y, 2, false, false, 1.0f, 1.0f, 0.0f, false, true);
+	check(sigh->_curFrame == 2 && !sigh->_timerRuns, "CMovement::SetCurFrame: frame by frame, +63 is the argument");
+	sigh->setCurFrame(x, y, 0, false, false, 1.0f, 1.0f, 0.0f, true, true);
+	check(sigh->_curFrame == 0 && sigh->_timerRuns, "CMovement::SetCurFrame: and back");
+
+	// the sizes of the phases cancel in the position of a movement that stops at the size of its phase
+	sigh->setCurFrame(x, y, 2, false, false, 1.0f, 1.0f, 0.0f, true, true);
+	const Dims last = sigh->_phases[2]->getDimensions();
+	const float stopX = x;
+	const float stopY = y;
+	sigh->stop(x, y, last.x, last.y, 1.0f, 1.0f, 0.0f, -1);
+	check(sigh->_curFrame == -1 && sigh->_stopFrame == 2 && !sigh->_cycled && !sigh->_reverse && sigh->_timerRuns, "CMovement::Stop: +88 is -1, +92 the last phase, the run is cleared");
+	check(x == stopX + sigh->_nextStepX && y == stopY + sigh->_nextStepY, "CMovement::Stop: the top left moves by the next step");
+
+	sigh->_curFrame = 1;
+	sigh->_stopFrame = 2;
+	sigh->_cycled = true;
+	sigh->_slideX = 3.0f;
+	sigh->_mirror = true;
+	const Vector2 size = sigh->getCenterMovementSizeF(1, -1);
+	check(sigh->_curFrame == 1 && sigh->_stopFrame == 2 && sigh->_cycled && sigh->_slideX == 3.0f && sigh->_mirror && !sigh->_reverse,
+		"CMovement::GetMovementSize: Start, SetCurFrame and Stop run on a copy of the state that is put back");
+	(void)size;
+	check(sigh->isSlidingEnd(0.0f, 0.0f, 0.0f, 0.0f) == true, "CMovement::IsSlidingEnd: a cycled movement without a point in the slide range is still on");
+	sigh->_cycled = false;
+	check(!sigh->isSlidingEnd(0.0f, 0.0f, 0.0f, 0.0f), "CMovement::IsSlidingEnd: not cycled is over");
+
+	sigh->_curFrame = -1;
+	sigh->_stopFrame = 2;
+	sigh->_cycled = false;
+	sigh->_slideX = 0.0f;
+	sigh->_mirror = false;
+
+	// reverse: from the size, down to 0
+	running = sigh->start(x, y, -1, last.x, last.y, 1.0f, 1.0f, 0.0f, false, false, true, true);
+	check(running && sigh->_curFrame == 2 && sigh->_stopFrame == 0 && sigh->_reverse, "CMovement::Start (reverse): the last phase first, +92 is 0");
+	sigh->stop(x, y, first.x, first.y, 1.0f, 1.0f, 0.0f, -1);
+}
+
 // CPhase::CPhase (EF508, EF3B4), CStatics::Init (EF69C): the textures of the cache by path
 void XmlCheck::checkPhaseTextures(Scene &scene) {
 	AniObject *egg = scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0);
 	Movement *sigh = egg ? egg->getMovement(idOf("MV_EGBR_SIGH")) : nullptr;
 	Statics *lower = egg ? egg->getStatic(idOf("ST_EGBR_HEADLOWER")) : nullptr;
-	if (!sigh || sigh->_phases.size() != 4 || !lower) {
+	if (!sigh || sigh->_phases.size() != 3 || !lower) {
 		check(false, "PHASE textures: the synthetic animation is there");
 		return;
 	}
@@ -924,8 +1019,13 @@ void XmlCheck::checkPhaseTextures(Scene &scene) {
 	check(picture && pictureTexture && !pictureTexture->isTextureLoaded() && picture->isTextureLoaded(), "PICTUREOBJECT: IsTextureLoaded answers the texture pointer, not the pixels");
 	PictureObject without;
 	check(!without.isTextureLoaded(), "PICTUREOBJECT: no texture pointer, not loaded");
-	if (sigh->_curPhase)
+	if (sigh->_curPhase) {
+		// +88 is -1 before the first frame
+		const int sighFrame = sigh->_curFrame;
+		sigh->_curFrame = 0;
 		check(sigh->isTextureLoaded(), "MOVEMENT: IsTextureLoaded asks the current phase (EEAEE)");
+		sigh->_curFrame = sighFrame;
+	}
 }
 
 // CGuiTextField (FFA04 .. 103362): the editing, the limit, the cursor, the hit test
@@ -976,12 +1076,12 @@ void XmlCheck::checkTextField(Scene &scene) {
 	check(field._cursorWidth > 0 && field._cursorHeight > 0 && field._cursorX > 100.0f, "GuiTextField: SetActiveChar measures the cursor");
 
 	check(field.hit(Common::Point(150, 110)) && !field.hit(Common::Point(50, 110)) && !field.hit(Common::Point(150, 140)), "GuiTextField: Hit for the left aligned box");
-	check(field.onMouseMove(Common::Point(150, 110)) && field._selected && !field.onMouseMove(Common::Point(50, 110)) && !field._selected, "GuiTextField: OnMouseMove selects");
+	check(field.onMouseMove(Common::Point(150, 110)) && field.isSelected() && !field.onMouseMove(Common::Point(50, 110)) && !field.isSelected(), "GuiTextField: OnMouseMove selects");
 
 	field.onChar('Z');
 	check(field._text == "abc", "GuiTextField: no editing before the field is pressed");
-	field._selected = true;
-	check(!field.onMouseLKeyDown(Common::Point(0, 110)) && field._editing && field._pressed && field._activeChar == 0, "GuiTextField: a press left of the text edits at 0");
+	field.setSelected(true);
+	check(!field.onMouseLKeyDown(Common::Point(0, 110)) && field._editing && field.isPressed() && field._activeChar == 0, "GuiTextField: a press left of the text edits at 0");
 	field.onChar('X');
 	field.onChar('Y');
 	check(field._text == "XYabc" && field._activeChar == 2, "GuiTextField: OnChar inserts at the cursor");
@@ -1020,9 +1120,9 @@ void XmlCheck::checkTextField(Scene &scene) {
 	check(painted > 0, "GuiTextField: Render draws the text and the cursor");
 
 	check(!field.onMouseLKeyUp(Common::Point(0, 0)) && !field.onMouseRKeyDown(Common::Point(0, 0)) && !field.onMouseRKeyUp(Common::Point(0, 0)), "GuiTextField: the other mouse handlers do nothing");
-	field._selected = false;
+	field.setSelected(false);
 	field.onMouseLKeyDown(Common::Point(0, 110));
-	check(!field._editing && !field._pressed, "GuiTextField: a press of the unselected field ends the editing");
+	check(!field._editing && !field.isPressed(), "GuiTextField: a press of the unselected field ends the editing");
 }
 
 // CDialogPart (F700C), DialogControllerParams (F66EC .. F6B28), CDialogController (F685A .. F7670)
@@ -1248,7 +1348,7 @@ void XmlCheck::checkButton(Scene &scene) {
 	const Common::Point outside(1, 1);
 
 	check(!button.update(500) && button._helpTimer == 0 && button._talkTimer == -1, "Update: a button that is not selected counts nothing");
-	check(button.onMouseMove(inside) && button._selected && events == "TB:select " && button._talkTimer == 50, "OnMouseMove: the cursor comes in: select, the talk timer starts");
+	check(button.onMouseMove(inside) && button.isSelected() && events == "TB:select " && button._talkTimer == 50, "OnMouseMove: the cursor comes in: select, the talk timer starts");
 	events.clear();
 	check(button.onMouseMove(inside) && events.empty() && button._talkTimer == 50, "OnMouseMove: a second move inside sends nothing");
 
@@ -1272,7 +1372,7 @@ void XmlCheck::checkButton(Scene &scene) {
 
 	// a press resets the timers and the flag, stops the help, says tk_pressed (tk_selected talks)
 	events.clear();
-	check(button.onMouseLKeyDown(inside) && events == "TB:press " && button._pressed && button._helpTimer == 0 && !button._helpShown, "OnMouseLKeyDown: press, the help flag is reset");
+	check(button.onMouseLKeyDown(inside) && events == "TB:press " && button.isPressed() && button._helpTimer == 0 && !button._helpShown, "OnMouseLKeyDown: press, the help flag is reset");
 	check(dialogs.isTalked(partId), "OnMouseLKeyDown: tk_pressed is said when tk_selected talks (the help part is stopped before)");
 	button.onMouseLKeyUp(inside);
 
@@ -1280,7 +1380,7 @@ void XmlCheck::checkButton(Scene &scene) {
 	button.onMouseMove(inside);
 	events.clear();
 	button._helpShown = true;
-	check(!button.onMouseMove(outside) && events == "TB:deselect " && !button._selected && !button._helpShown, "OnMouseMove: the cursor leaves: deselect, the help flag is reset");
+	check(!button.onMouseMove(outside) && events == "TB:deselect " && !button.isSelected() && !button._helpShown, "OnMouseMove: the cursor leaves: deselect, the help flag is reset");
 	events.clear();
 	check(!button.onMouseMove(outside) && events.empty(), "OnMouseMove: a second move outside sends nothing");
 
@@ -1310,15 +1410,15 @@ void XmlCheck::checkButton(Scene &scene) {
 
 	// an inactive button: select_unactive and the talk timer, press_unactive, no talk
 	dialogs.stop(0);
-	button._active = false;
+	button.setActive(false);
 	events.clear();
 	check(!button.onMouseMove(inside) && events == "TB:select_unactive " && button._talkTimer == 50, "OnMouseMove: inactive: select_unactive, the talk timer starts, answers 0");
 	events.clear();
-	check(!button.onMouseLKeyDown(inside) && events == "TB:press_unactive " && !button._pressed, "OnMouseLKeyDown: inactive: press_unactive");
+	check(!button.onMouseLKeyDown(inside) && events == "TB:press_unactive " && !button.isPressed(), "OnMouseLKeyDown: inactive: press_unactive");
 	events.clear();
 	button.onMouseMove(outside);
-	check(events == "TB:deselect_unactive " && !button._selected, "OnMouseMove: inactive: deselect_unactive");
-	button._active = true;
+	check(events == "TB:deselect_unactive " && !button.isSelected(), "OnMouseMove: inactive: deselect_unactive");
+	button.setActive(true);
 
 	// the talk timer alone: tk_selected is said by the current scene when nobody talks
 	button._helpPart = 0;
@@ -1588,8 +1688,8 @@ void XmlCheck::checkProjectFile(const Common::String &path) {
 	CursorController &cursors = *g_ngi->_inputController;
 	InteractionController &interactions = *getGameLoaderInteractionController();
 	DialogController &dialogs = g_ngi->dialogController();
-	Common::Array<CursorController::Pointer> savedPointers;
-	savedPointers.swap(cursors._pointers);
+	CursorsArray savedPointers;
+	savedPointers.swap(cursors._cursorsArray);
 	const DialogControllerParams savedParams = dialogs._defaultParams;
 	const int savedCursor = interactions._cursor;
 	Common::Array<Common::String> savedFiles;
@@ -1604,10 +1704,10 @@ void XmlCheck::checkProjectFile(const Common::String &path) {
 	check(project._sceneTagList->size() == 3 && project._sceneTagList->front()._sceneId == idOf("SC_3") && project._sceneTagList->front()._tag == "sc_3.xml"
 		&& project._sceneTagList->back()._sceneId == 0 && project._sceneTagList->back()._tag == "x.xml", "CreateContent: SCENE id and file in order, an unknown id reads 0");
 	check(project._startSceneId == idOf("SC_3") && project._startEntranceId == idOf("SC_2"), "CreateContent: start and entrance are ids");
-	check(cursors._pointers.size() == 2 && cursors._pointers[0].type == 7 && cursors._pointers[0].offsetX == 1.5f && cursors._pointers[0].offsetY == 0.0f
-		&& cursors._pointers[0].sceneName == "SC_INV" && cursors._pointers[0].pictureName == "PIC_CSR_DEFAULT" && cursors._pointers[0].move == "MV_X"
-		&& cursors._pointers[0].frame == -1 && cursors._pointers[0].picture == nullptr, "CCursorController::Create: only CURSOR children, the fields of CCursor");
-	check(cursors._pointers.size() == 2 && cursors._pointers[1].type == 8 && cursors._pointers[1].sceneName.empty() && cursors._pointers[1].move.empty(), "CCursor: missing attributes are 0 and empty");
+	check(cursors._cursorsArray.size() == 2 && cursors._cursorsArray[0]->_type == 7 && cursors._cursorsArray[0]->_offsetX == 1.5f && cursors._cursorsArray[0]->_offsetY == 0.0f
+		&& cursors._cursorsArray[0]->_sceneName == "SC_INV" && cursors._cursorsArray[0]->_objectName == "PIC_CSR_DEFAULT" && cursors._cursorsArray[0]->_move == "MV_X"
+		&& cursors._cursorsArray[0]->_frame == -1 && cursors._cursorsArray[0]->_object == nullptr, "CCursorController::Create: only CURSOR children, the fields of CCursor");
+	check(cursors._cursorsArray.size() == 2 && cursors._cursorsArray[1]->_type == 8 && cursors._cursorsArray[1]->_sceneName.empty() && cursors._cursorsArray[1]->_move.empty(), "CCursor: missing attributes are 0 and empty");
 	check(!dialogs._defaultParams._render && dialogs._defaultParams._x == 1.0f && dialogs._defaultParams._y == 2.0f && dialogs._defaultParams._width == 3.0f
 		&& dialogs._defaultParams._height == 4.0f && !dialogs._defaultParams._spaceEnabled && !dialogs._defaultParams._playSound, "CDialogController::Init: the attributes of DIALOGCONTROLLER");
 	check(interactions._cursor == 5 && interactions._files.size() == 2 && interactions._files[0] == "quest1.xml" && interactions._files[1] == "quest2.xml",
@@ -1639,7 +1739,9 @@ void XmlCheck::checkProjectFile(const Common::String &path) {
 	interact.init();
 	check(interact._weightOriginal == 7 && interact._activityOriginal == 0.5f && interact._importanceOriginal == 3.0f && interact._weight == 7, "CInteract::Init: the current values become the originals");
 
-	cursors._pointers.swap(savedPointers);
+	for (Cursor *created : cursors._cursorsArray)
+		delete created;
+	cursors._cursorsArray.swap(savedPointers);
 	dialogs._defaultParams = savedParams;
 	interactions._cursor = savedCursor;
 	interactions._files.swap(savedFiles);
@@ -1677,15 +1779,15 @@ void XmlCheck::checkAchievementController() {
 		return;
 	card->onShow();
 	check(card->_fbIcon != nullptr && card->_fbIcon == scene->findPictureObjectById(PIC_SC_ACHIEVEMENT_FB_ICON, 0), "OnShow: the picture of the FB icon");
-	check(close->_pos == Common::Point(430, 374) && fb->_visible && fb->_active, "OnShow: a reached achievement shows the FB button and the close button at 430");
+	check(close->_pos == Common::Point(430, 374) && fb->isVisible() && fb->isActive(), "OnShow: a reached achievement shows the FB button and the close button at 430");
 	achievement._isFB = true;
 	card->onShow();
-	check(close->_pos == Common::Point(345, 374) && !fb->_visible && !fb->_active, "OnShow: a reached achievement that is on FB has the close button at 345 only");
+	check(close->_pos == Common::Point(345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: a reached achievement that is on FB has the close button at 345 only");
 	achievement._isFB = false;
 	achievement._state = Achievement::kNotReached;
 	card->setAchievement(&achievement);
 	card->onShow();
-	check(close->_pos == Common::Point(345, 374) && !fb->_visible && !fb->_active, "OnShow: an achievement that is not reached has the close button at 345 only");
+	check(close->_pos == Common::Point(345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: an achievement that is not reached has the close button at 345 only");
 	check(card->onMouseLKeyUp(0, 10.0f, 10.0f), "OnMouseLKeyUp answers true");
 
 	// OnRender, OnRenderBottom: the screen is white, the dim and the text change it
@@ -1867,7 +1969,7 @@ void XmlCheck::checkAchievementsController() {
 	// OnShow with nothing reached: the list of the reached ones is empty
 	screen->onShow();
 	check(screen->_pages.empty() && screen->_curPage == -1 && !screen->_showAll, "OnShow: nothing is reached, no page, the current page is -1");
-	check(!left->_visible && !left->_active && !right->_visible && !right->_active, "CheckButtons: without pages both arrows are off");
+	check(!left->isVisible() && !left->isActive() && !right->isVisible() && !right->isActive(), "CheckButtons: without pages both arrows are off");
 	const float wide = static_cast<float>(g_ngi->_wideOfs);
 	check(left->_pos == Common::Point(static_cast<int>(25.0f - wide * 0.5f), 270) && right->_pos == Common::Point(static_cast<int>(wide * 0.5f + 725.0f), 270)
 		&& menu->_pos == Common::Point(static_cast<int>(-wide * 0.5f), 500) && showAll->_pos == Common::Point(static_cast<int>(wide * 0.5f + 630.0f), 30)
@@ -1881,7 +1983,7 @@ void XmlCheck::checkAchievementsController() {
 	screen->onShow();
 	check(screen->_pages.size() == 1 && screen->_pages[0]->_drawables.size() == 5 && screen->_curPage == 0 && list->_pictureObjects.size() == pictures + 10,
 		"OnShow: the reached achievements are on one page, the icons are in the scene");
-	check(!left->_visible && !right->_visible, "CheckButtons: the only page has no arrows");
+	check(!left->isVisible() && !right->isVisible(), "CheckButtons: the only page has no arrows");
 	check(screen->_pages[0]->_drawables[1]._achievement == all[2] && screen->_pages[0]->_drawables[4]._achievement == all[13], "RepopulatePages: the order of the achievements");
 
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_ALL", "press");
@@ -1889,21 +1991,21 @@ void XmlCheck::checkAchievementsController() {
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_ALL", "unpress");
 	check(screen->_showAll && screen->_pages.size() == 2 && screen->_pages[0]->size() == 320 && screen->_pages[1]->size() == 64 && screen->_curPage == 0,
 		"SHOW_ALL: the full list up to the last reached one is two pages, ten and two");
-	check(!showAll->_visible && !showAll->_active && showReached->_visible && showReached->_active && !left->_visible && right->_visible && right->_active,
+	check(!showAll->isVisible() && !showAll->isActive() && showReached->isVisible() && showReached->isActive() && !left->isVisible() && right->isVisible() && right->isActive(),
 		"SHOW_ALL: the buttons swap, the first page has the right arrow only");
 	check(list->_pictureObjects.size() == pictures + 24, "RepopulatePages: the old copies left the scene, the new ones are in");
 
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_RIGHT", "unpress");
-	check(screen->_curPage == 1 && left->_visible && left->_active && !right->_visible && !right->_active, "RIGHT: the last page has the left arrow only");
+	check(screen->_curPage == 1 && left->isVisible() && left->isActive() && !right->isVisible() && !right->isActive(), "RIGHT: the last page has the left arrow only");
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_RIGHT", "unpress");
 	check(screen->_curPage == 1, "RIGHT: not beyond the last page");
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_LEFT", "unpress");
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_LEFT", "unpress");
-	check(screen->_curPage == 0 && !left->_visible && right->_visible, "LEFT: back to the first page, not before it");
+	check(screen->_curPage == 0 && !left->isVisible() && right->isVisible(), "LEFT: back to the first page, not before it");
 
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_RIGHT", "unpress");
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_REACHED", "unpress");
-	check(!screen->_showAll && screen->_pages.size() == 1 && screen->_curPage == 0 && showAll->_visible && !showReached->_visible && !left->_visible && !right->_visible,
+	check(!screen->_showAll && screen->_pages.size() == 1 && screen->_curPage == 0 && showAll->isVisible() && !showReached->isVisible() && !left->isVisible() && !right->isVisible(),
 		"SHOW_REACHED: back to the reached ones, the current page is cut to the last page");
 
 	// OnRender and the tap on an icon
@@ -2462,7 +2564,7 @@ void checkBehaviorItems() {
 	const bool queued = guard->canMove(1, scene, false);
 	ani1->_queue = nullptr;
 	ani1->_flags = savedFlags;
-	check(!ani1->_queue && busy == false && queued == false && movable == !ani1->_movement, "CBehaviorAni::CanMove (F2FC4): per item; a running move or a queue of the animation stops it");
+	check(!ani1->_queue && busy == false && queued == false && movable == !ani1->currMovement(), "CBehaviorAni::CanMove (F2FC4): per item; a running move or a queue of the animation stops it");
 	guard->_flags |= 4;
 	guard->_items[2]._active = 1;
 	const bool behavered = controller.isBehaveredAni();
@@ -2759,7 +2861,7 @@ void XmlCheck::checkRoamingParams() {
 	}
 	const int idHandle = static_cast<int16>(ids.find("ANI_HANDLE_R"));
 	AniObject *handle = static_cast<AniObject *>(scene6->findVisibleObject(idHandle, 0));
-	if (!handle || !handle->_statics) {
+	if (!handle || !handle->currStatics()) {
 		check(false, "CScene::AddRoamingObjectParam: scene 6 has ANI_HANDLE_R");
 		return;
 	}
@@ -2814,7 +2916,7 @@ void XmlCheck::checkRoamingParams() {
 	scene._sceneId = kNoScene;
 	scene.setController(controller);
 	controller->_watched = roamer;
-	roamer->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f));
+	roamer->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f, 0.0f, 0.0f));
 	InterruptQueue *queue = new InterruptQueue(&scene);
 	scene.addQueue(queue);
 	InterruptQueue *made = new InterruptQueue(&scene);
@@ -2857,7 +2959,7 @@ void XmlCheck::checkRoamingParams() {
 
 	// the objects of the scene: OnHide of an own animation drops its MOVETO list, OnShow does nothing
 	scene._aniObjects.push_back(low);
-	low->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f));
+	low->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f, 0.0f, 0.0f));
 	scene.onShow();
 	check(low->_moveTo.size() == 1, "CVisibleObject::OnShow (FF5BE): empty");
 	scene._snapshotTaken = false;
@@ -2871,6 +2973,71 @@ void XmlCheck::checkRoamingParams() {
 	delete quiet;
 	delete low;
 	delete picture;
+}
+
+// CMoveToInfo (11246C): AddItem, VerifyItems, Update (a step of 125 ms is exactly 0.125 s)
+static void checkMoveToInfo() {
+	PictureObject *object = new PictureObject();
+	object->setPositionF(10.0f, 20.0f);
+	object->_z = 3.0f;
+	MoveToInfo *info = new MoveToInfo(125, 1.0f, 2.0f, 0.0f, 0.0f);
+	check(info->_offsetX == 1.0f && info->_offsetY == 2.0f, "CMoveToInfo::CMoveToInfo: the offset vector is kept (+8, +12)");
+	info->addItem("crtX", 0.5f, 0.0f, 48.0f, 96.0f, 0.0f);
+	info->addItem("crtX", 9.0f, 0.0f, 99.0f, 1.0f, 0.0f);
+	info->addItem("crtZ", 0.5f, 0.0f, 8.0f, 16.0f, 0.0f);
+	info->addItem("sclX", 0.5f, 0.0f, 1.0f, 2.0f, 0.0f);
+	info->addItem("rot", 0.5f, 0.0f, 90.0f, 180.0f, 0.0f);
+	info->addItem("crtY", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+	check(info->verifyItems(object), "CMoveToInfo::VerifyItems: true while an item is left, the item without a way (all zero) is dropped");
+	check(info->update(0, object) && object->getPosition().x == 10 && object->getPosition().y == 20, "CMoveToInfo::Update: no time, no move");
+	check(info->update(100, object), "CMoveToInfo::Update: under one step nothing runs");
+	check(object->getPosition().x == 10, "CMoveToInfo::Update: the time collects (100 of 125 ms)");
+	check(info->update(25, object), "CMoveToInfo::Update: one step, no item has run out");
+	// the first crtX stays: 12 per step; crtZ 2, sclX 0.25, rot 22.5 degrees
+	check(object->getPosition().x == 22 && object->getPosition().y == 20 && object->_z == 5.0f, "CMoveToInfo::MoveCartesian: x by the velocity of the first item, y kept, z by its item (SetPos with x, y, z)");
+	check(ABS(object->_scaleX - 1.25f) < 0.0001f && ABS(object->_rotation - 22.5f * 3.1415927f / 180.0f) < 0.0001f, "CMoveToInfo::Scale and Rotate: the scale grows, the rotation takes degrees as radians");
+	check(!info->update(375, object), "CMoveToInfo::Update: false when an item has run out (time <= 0)");
+	check(object->getPosition().x == 58 && object->_z == 11.0f, "CMoveToInfo::Update: three more steps in the loop, the item that ran out still moved");
+	delete info;
+
+	// acceleration only: CalcTime (1127DC) finds the time, the velocity then comes out as zero
+	MoveToInfo *accel = new MoveToInfo(125, 0.0f, 0.0f, 0.0f, 0.0f);
+	object->_scaleX = 1.0f;
+	accel->addItem("sclX", 0.0f, 0.0f, 5.0f, 0.0f, 8.0f);
+	check(accel->verifyItems(object), "CMoveToInfo::CalculateParams: the time of an acceleration item");
+	accel->update(125, object);
+	check(ABS(object->_scaleX - 1.125f) < 0.01f && accel->update(125, object) && ABS(object->_scaleX - 1.375f) < 0.01f, "CMoveToInfo::ProcessItem: the velocity grows before the way of the step (1 * 0.125, then 2 * 0.125)");
+	delete accel;
+
+	// the polar move of a radius around the centre
+	MoveToInfo *polar = new MoveToInfo(125, 0.0f, 0.0f, 100.0f, 0.0f);
+	object->setPositionF(100.0f, 0.0f);
+	polar->addItem("crtRo", 0.5f, 0.0f, 0.0f, 0.0f, 0.0f);
+	check(!polar->verifyItems(object), "CMoveToInfo::VerifyItems: a radius item without end, velocity or acceleration is dropped");
+	delete polar;
+
+	delete object;
+}
+
+// CGameObject: GetXmlData (EF2E4), IsClassId (105844), Copy (F2694)
+static void checkGameObject() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	GameObject object(static_cast<Scene *>(nullptr));
+	object._id = static_cast<int16>(ids.find("ANI_PLANK"));
+	object._copyId = 3;
+	object._objectFlags = 4;
+	object._flags = 4;
+	Common::String text;
+	object.getXmlData(text);
+	check(text.contains("id=\"ANI_PLANK\"") && text.contains("copy=\"3\"") && text.contains("flags=\"5\""),
+		"CGameObject::GetXmlData: id (the name), copy and the flags word with the visible bit");
+	check(object.isClassId(1) && !object.isClassId(4) && !object.isClassId(0), "CGameObject::IsClassId: the constructor pushes class 1");
+	object._classIds.push_back(4);
+	GameObject *copy = object.copy();
+	check(copy && copy != &object && copy->isClassId(4) && copy->isClassId(1) && copy->_id == object._id && copy->_title == "empty",
+		"CGameObject::Copy: a new object with the id, the title and the class ids of the source");
+	check(copy->processMessage(nullptr) == 0 && copy->hitTestBounds(Vector4()) == 0 && copy->hitTestBounds(Vector3()) == 0, "CGameObject::ProcessMessage, HitTestBounds: 0");
+	copy->removeThis();
 }
 
 // D14 13f-2: SetupRoamingObjects (1221D0), the roaming loads, the copy constructors
@@ -2903,14 +3070,14 @@ void XmlCheck::checkSetupRoaming() {
 	handle->_objectFlags = 0;
 	handle->_flags &= ~4;
 	scene->setupRoamingObjects();
-	check(handle->_z == 30.0f && handle->_objectFlags == 3 && (handle->_flags & 4) && handle->_statics && handle->_statics->_staticsId == upId
+	check(handle->_z == 30.0f && handle->_objectFlags == 3 && (handle->_flags & 4) && handle->currStatics() && handle->currStatics()->_staticsId == upId
 		&& handle->pivotXF() == 1433.0f && handle->pivotYF() == 417.0f, "CScene::SetupRoamingObjects: flags, z, the pivot of x y and the static of the node");
 
 	// the same node again: the object stays where it is
 	const float tlx = handle->topLeftXF();
 	const float tly = handle->topLeftYF();
 	scene->setupRoamingObjects();
-	check(handle->topLeftXF() == tlx && handle->topLeftYF() == tly && handle->_statics->_staticsId == upId, "CScene::SetupRoamingObjects: a second call leaves the object where it is");
+	check(handle->topLeftXF() == tlx && handle->topLeftYF() == tly && handle->currStatics()->_staticsId == upId, "CScene::SetupRoamingObjects: a second call leaves the object where it is");
 
 	// ANI_EGGIE has no attribute: SetPos of the current values keeps a fraction
 	const int idEggie = static_cast<int16>(ids.find("ANI_EGGIE"));
@@ -2934,7 +3101,7 @@ void XmlCheck::checkSetupRoaming() {
 	scene->insertRoamingParam(handle->getKey(), param);
 	scene->setupRoamingObjects();
 	const Vector2 center = handle->getCenterF();
-	check(handle->_z == 77.0f && handle->_objectFlags == 3 && ABS(center.x - 400.5f) < 0.01f && ABS(center.y - 300.25f) < 0.01f && handle->_statics->_staticsId == upId,
+	check(handle->_z == 77.0f && handle->_objectFlags == 3 && ABS(center.x - 400.5f) < 0.01f && ABS(center.y - 300.25f) < 0.01f && handle->currStatics()->_staticsId == upId,
 		"CScene::SetupRoamingObjects: the parameter wins over the node: flags, centre, z, static");
 	handle->_flags |= 8;
 	scene->setupRoamingObjects();
@@ -3061,7 +3228,7 @@ void checkCleanXml() {
 				pictures.push_back(PictureState{ picture, picture->_x, picture->_y, picture->_z, (picture->_flags & 4) != 0, picture->_objectFlags & ~1, picture->_rotation });
 		} else if (design[i].name() == "OLDANI" || design[i].name() == "ANI") {
 			if (AniObject *ani = scene->findAniObjectById(id, design[i].attrInt("copy", 0)))
-				anis.push_back(AniState{ ani, ani->topLeftXF(), ani->topLeftYF(), ani->_statics->_staticsId, (ani->_flags & 8) != 0 });
+				anis.push_back(AniState{ ani, ani->topLeftXF(), ani->topLeftYF(), ani->currStatics()->_staticsId, (ani->_flags & 8) != 0 });
 		}
 	}
 
@@ -3100,7 +3267,7 @@ void checkCleanXml() {
 	bool sameAnis = true;
 	for (const AniState &state : anis) {
 		const AniObject *ani = state.object;
-		sameAnis = sameAnis && ani->topLeftXF() == state.x && ani->topLeftYF() == state.y && ani->_statics->_staticsId == state.staticId && ((ani->_flags & 8) != 0) == state.mirror
+		sameAnis = sameAnis && ani->topLeftXF() == state.x && ani->topLeftYF() == state.y && ani->currStatics()->_staticsId == state.staticId && ((ani->_flags & 8) != 0) == state.mirror
 			&& !ani->_characterSent;
 	}
 	check(anis.size() > 5 && sameAnis, "CScene::CleanXml: the animations stand in the static of the design (SetStatic of the original), OLDANI isUnlock is gone");
@@ -3771,6 +3938,9 @@ void XmlCheck::checkTexts() {
 		"CTextContainer::Load: the escapes \\n \\t \\^, an unknown escape and a last backslash stay, a missing text is empty");
 	check(test.getText("E").size() == 3 && test.getText("E")[1] == '\0', "CTextContainer::Load: the escape \\0 is a zero byte");
 	check(test.getText("F") == "\x80\x81", "CTextContainer::Load: the letters of enc.dat are 128, 129, ...");
+	check(test._codePage == 1251 && game._codePage >= 1250, "CTextContainer::Load: +8 holds the code page number of the first line");
+	check(test.wcstombs(0x41) == 'A' && test.wcstombs(0x00e9) == 0x80 && test.wcstombs(0x00fc) == 0x81 && test.wcstombs(0x1234) == static_cast<byte>(3 + 0x34 - 128),
+		"PP_Wcstombs: ASCII as it is, a listed letter its number, any other character count + low byte - 128 - the number of key 0");
 	const XmlNode *list = test.getTextNode("D");
 	const XmlNode *first = test.getTextNode("A");
 	check(list && list->childCount() == 2 && (*list)[0u].attrStr("cmd", "") == Common::String("USER") && (*list)[0u].attrStr("a", "") == Common::String("1") && (*list)[1u].attrStr("b", "") == Common::String("2")
@@ -3856,6 +4026,448 @@ void XmlCheck::checkFonts() {
 	check(!empty.load(path), "CFont::CFont: a font without glyphs is refused");
 }
 
+// the controller that records what CMessageQueue::Execute does to it
+class RecordController : public ISceneController {
+public:
+	explicit RecordController(int sceneId) : ISceneController(sceneId) {}
+
+	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override {
+		_log += Common::String::format("msg(%s,%s,%d) ", message.c_str(), param.c_str(), queue ? queue->_id : 0);
+	}
+
+	void executeUserCmd(Command *cmd, MessageQueue *queue) override {
+		_log += Common::String::format("user(%s,%d) ", cmd->_args.getValOrDefault("type").c_str(), queue ? queue->_id : 0);
+	}
+
+	bool updateUserCmd(Command *, uint32) override {
+		_updates++;
+		return _updates < 3;
+	}
+
+	Common::String _log;
+	int _updates = 0;
+};
+
+static Command *queueCommand(const char *text) {
+	Common::ScopedPtr<XmlNode> document(parseText(text));
+	return document ? createCommandFromXml(document->first()) : nullptr;
+}
+
+// CCommand getters and setters, CCommand::CCommand(CXmlNode &): the kinds (D36 stage 1a)
+static void checkCommandApi() {
+	Command cmd;
+	cmd._args["t"] = "true";
+	cmd._args["o"] = "1";
+	cmd._args["y"] = "yes";
+	cmd._args["f"] = "false";
+	cmd._args["u"] = "TRUE";
+	cmd._args["v"] = "2";
+	check(cmd.getParamBool("t", false) && cmd.getParamBool("o", false) && cmd.getParamBool("y", false) && !cmd.getParamBool("f", true) &&
+			!cmd.getParamBool("u", true) && !cmd.getParamBool("v", true) && cmd.getParamBool("none", true) && !cmd.getParamBool("none", false),
+		"CCommand::GetParamBool (10CCC8): exactly true, 1 or yes, the default when missing");
+	cmd.setParamBool("b1", true);
+	cmd.setParamBool("b0", false);
+	cmd.setParamString("s", "text");
+	check(cmd._args["b1"] == "1" && cmd._args["b0"] == "0" && cmd.getParamString("s", "x") == "text" && cmd.getParamString("n", "dflt") == "dflt",
+		"CCommand::SetParamBool (10FE7C), SetParamString (10F204), GetParamString (10CD74)");
+	cmd._args["pX"] = "1.5";
+	cmd._args["qY"] = "-2";
+	const Vector2 both = cmd.getParamVector2("p", "X", "Y", 7.0f, 8.0f);
+	const Vector2 only = cmd.getParamVector2("q", "X", "Y", 7.0f, 8.0f);
+	check(both.x == 1.5f && both.y == 8.0f && only.x == 7.0f && only.y == -2.0f, "CCommand::GetParamVector2 (10CAE8): name + suffix, the defaults for a missing part");
+
+	static const int kinds[] = {
+		0,
+		kCmdShow,
+		kCmdHide,
+		kCmdStartMovement,
+		kCmdTalk,
+		kCmdMessage,
+		kCmdSetScene,
+		kCmdSound,
+		kCmdMovie,
+		kCmdStartSliding,
+		kCmdSetVesInteraction,
+		kCmdSetActiveInteraction,
+		kCmdUser,
+		kCmdMoveTo,
+		kCmdAddInvItem,
+		kCmdRemoveInvItem,
+		kCmdFade,
+		kCmdSetImpInteraction,
+		kCmdRemoveAllInv,
+		kCmdEnableBhvr,
+		kCmdSetFlags,
+		kCmdPopScene,
+		kCmdPause,
+		kCmdStopMovement,
+		kCmdQueue,
+		kCmdSetStatic
+	};
+	bool table = commandKindFromOriginal(0) == kCmdNone && commandKindFromOriginal(26) == kCmdNone && commandKindFromOriginal(-1) == kCmdNone;
+	for (int i = 1; i <= 25; i++)
+		table = table && commandKindFromOriginal(i) == kinds[i];
+	check(table, "CommandKind: the table original kind (CCommand +32) to ours");
+	static const char *const names[] = {
+		"",
+		"SHOW",
+		"HIDE",
+		"START_MOVEMENT",
+		"TALK",
+		"MESSAGE",
+		"SETSCENE",
+		"SOUND",
+		"MOVIE",
+		"START_SLIDING",
+		"SET_VES_INTERACTION",
+		"SET_ACTIVE_INTERACTION",
+		"USER",
+		"MOVETO",
+		"ADD_INV_ITEM",
+		"REMOVE_INV_ITEM",
+		"FADE",
+		"SET_IMPORTANCE_INTERACTION",
+		"REMOVE_ALL_INV",
+		"ENABLE_BHVR",
+		"SET_FLAGS",
+		"POP_SCENE",
+		"PAUSE",
+		"STOP_MOVEMENT",
+		"QUEUE",
+		"SET_STATIC"
+	};
+	bool loader = true;
+	for (int i = 1; i <= 25; i++) {
+		Common::ScopedPtr<Command> byName(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"%s\" wait=\"1\" ani=\"ANI_MAN\" id=\"ANI_MAN\" scene=\"SC_6\" entr=\"SC_4\" "
+			"mov=\"MV_MAN_STARTD\" static=\"ST_MAN_UP\" stat=\"ST_MAN_UP\" vis=\"ANI_MAN\"/>", names[i]).c_str()));
+		loader = loader && byName && byName->_cmd == kinds[i] && byName->_wait && !byName->_args.contains("cmd") && !byName->_args.contains("wait");
+	}
+	check(loader, "CCommand::CCommand(CXmlNode &) (10EDBC): the 25 names give their kinds, cmd and wait are no parameters");
+	Common::ScopedPtr<Command> lower(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"talk\" dialogpart=\"x\"/>"));
+	Common::ScopedPtr<Command> number(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"22\" delay=\"5\"/>"));
+	check(lower && lower->_cmd == kCmdTalk && !lower->_wait && lower->_args["dialogpart"] == "x" && number && number->_cmd == kCmdPause && number->getParamInt("delay", 0) == 5,
+		"CCommand::CCommand(CXmlNode &): the name in any case, the kind as a number");
+}
+
+// CMessageQueue::Execute (10F59C) and the executors of the parameter-only kinds (D36 1a)
+void XmlCheck::checkQueueCommands() {
+	checkCommandApi();
+
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	Scene *scene = g_ngi->findScene(SC_28);
+	if (!scene) {
+		check(false, "CMessageQueue::Execute: scene 28 exists");
+		return;
+	}
+	ISceneController *saved = scene->_controller.release();
+	// the constructor registers the controller with the scene
+	RecordController *recorder = new RecordController(SC_28);
+
+	// MESSAGE: the scene by name or by number, the message and the parameter, the queue
+	{
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"MESSAGE\" scene=\"SC_28\" msg=\"MSG_A\" param=\"p1\"/>"));
+		queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"MESSAGE\" scene=\"%u\" msg=\"MSG_B\"/>", (uint)scene->_sceneId).c_str()));
+		queue.run(1);
+		check(recorder->_log == Common::String::format("msg(MSG_A,p1,%d) msg(MSG_B,,%d) ", queue._id, queue._id) && queue._state == 0,
+			"CMessageQueue::ExecuteCmdMsg (10D780): the scene as a name or a number, msg and param, the queue is the executing one");
+	}
+
+	// USER: the controller of "sc" executes, a waiting one is polled by UpdateUserCmd
+	recorder->_log.clear();
+	{
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"USER\" type=\"T1\" sc=\"SC_28\" wait=\"1\"/>"));
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"USER\" type=\"T2\"/>"));
+		queue.run(1);
+		check(recorder->_log == Common::String::format("user(T1,%d) ", queue._id) && queue._state == 2 && queue.getCurCommandNum() == 0, "CMessageQueue::ExecuteUserCmd (10E68C): the user command waits");
+		queue.update(10);
+		queue.update(10);
+		check(queue._state == 2 && recorder->_updates == 2, "CMessageQueue::UpdateUserCmd (10FA14): the controller answers true, the queue keeps waiting");
+		queue.update(10);
+		check(queue._state == 0 && recorder->_log == Common::String::format("user(T1,%d) user(T2,%d) ", queue._id, queue._id), "UpdateUserCmd: false goes to the next command, the queue stops");
+	}
+
+	// PAUSE: the timer of the delay counts down
+	{
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"PAUSE\" delay=\"50\" wait=\"1\"/>"));
+		queue.run(1);
+		Command *pause = queue.getCommandByIndex(0);
+		check(queue._state == 2 && pause->getParamFloat("timer", -1.0f) == 50.0f, "CMessageQueue::ExecuteCmdPause (10F574): timer = delay");
+		queue.update(30);
+		check(queue._state == 2 && pause->getParamFloat("timer", -1.0f) == 20.0f, "CMessageQueue::UpdateCmdPause (10FCF8): the elapsed time is taken off");
+		queue.update(25);
+		check(queue._state == 0, "UpdateCmdPause: the timer is over, the queue goes on and stops");
+	}
+
+	// QUEUE: the queue of the id in the scene of the command, the interrupt state
+	{
+		Scene host;
+		host._sceneId = SC_6;
+		MessageQueue *target = new MessageQueue(&host, false, 1);
+		target->addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"PAUSE\" delay=\"100\" wait=\"1\"/>"));
+		host.addQueue(target, ids.find("SC_6"));
+		MessageQueue outer(&host, false, 1);
+		outer.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"QUEUE\" id=\"SC_6\" interupt=\"never\" wait=\"1\"/>"));
+		outer.run(1);
+		check(target->_state == 2 && target->_interruptState == 2 && outer._state == 2, "CMessageQueue::ExecuteCmdQueue (10E390): the queue of the id runs with the interrupt state, the waiting command polls it");
+		target->update(100);
+		check(target->_state == 0, "the other queue ends");
+		outer.update(10);
+		check(outer._state == 0, "CMessageQueue::UpdateCmdQueue (10FBD8): the other queue is stopped, the command is done");
+	}
+
+	// SETSCENE: the pending scene and entrance of CGame::SetScene
+	{
+		const int savedScene = g_ngi->_gameLoader->_preloadSceneId;
+		const int savedEntrance = g_ngi->_gameLoader->_preloadEntranceId;
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SETSCENE\" scene=\"SC_6\" entr=\"SC_4\"/>"));
+		queue.run(1);
+		check(g_ngi->_gameLoader->_preloadSceneId == (int)ids.find("SC_6") && g_ngi->_gameLoader->_preloadEntranceId == (int)ids.find("SC_4"),
+			"CMessageQueue::ExecuteCmdSetSc (10D908): scene and entrance are names");
+		queue.stop(true);
+		g_ngi->_gameLoader->_preloadSceneId = savedScene;
+		g_ngi->_gameLoader->_preloadEntranceId = savedEntrance;
+	}
+
+	// SOUND: Play with cycled, Stop; a waiting sound is polled by UpdateCmdSnd
+	{
+		const int soundId = static_cast<int>(ids.find("SND_28_001"));
+		if (g_ngi->_soundManager.getSound(soundId)) {
+			g_ngi->_soundManager.stop(soundId);
+			MessageQueue queue(scene, false, 1);
+			queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SOUND\" id=\"SND_28_001\" cycled=\"1\" wait=\"1\"/>"));
+			queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SOUND\" id=\"SND_28_001\" stop=\"1\"/>"));
+			queue.run(1);
+			check(queue._state == 2 && g_ngi->_soundManager.isPlayed(soundId, 0), "CMessageQueue::ExecuteCmdSnd (10DA24): Play with cycled; a waiting sound keeps the queue");
+			queue.update(10);
+			check(queue._state == 2, "CMessageQueue::UpdateCmdSnd (10F984): the sound still plays");
+			g_ngi->_soundManager.stop(soundId);
+			queue.update(10);
+			check(queue._state == 0 && !g_ngi->_soundManager.isPlayed(soundId, 0), "UpdateCmdSnd: the sound is over, the queue goes on to the stop command");
+		} else {
+			check(false, "CMessageQueue::ExecuteCmdSnd: the sound SND_28_001 is registered");
+		}
+	}
+
+	// SET_FLAGS: the whole flags word, the scene, the object by "vis" and "copy"
+	{
+		Scene *scene6 = g_ngi->findScene(SC_6);
+		GameObject *handle = scene6 ? scene6->findVisibleObject(ids.find("ANI_HANDLE_R"), 0) : nullptr;
+		if (handle) {
+			const int savedFlags = handle->_objectFlags;
+			const int16 savedVisible = handle->_flags;
+			MessageQueue queue(scene, false, 1);
+			queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_FLAGS\" scene=\"SC_6\" vis=\"ANI_HANDLE_R\" copy=\"0\" flags=\"10\"/>"));
+			queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_FLAGS\" scene=\"SC_6\" vis=\"ANI_HANDLE_R\" copy=\"0\"/>"));
+			queue.run(1);
+			// the second command keeps the word as it is: flags 10 has the visible bit 0 clear
+			check(handle->_objectFlags == 10 && !(handle->_flags & 4), "CMessageQueue::ExecuteCmdSetFlags (10E14C): the flags word is replaced as a whole, the default is the current word");
+			handle->_objectFlags = savedFlags;
+			handle->_flags = savedVisible;
+		} else {
+			check(false, "CMessageQueue::ExecuteCmdSetFlags: scene 6 has ANI_HANDLE_R");
+		}
+	}
+
+	// SET_VES, SET_ACTIVE, SET_IMPORTANCE on the first interactions of the project
+	{
+		InteractionController *controller = getGameLoaderInteractionController();
+		Interact *first = nullptr;
+		Interact *second = nullptr;
+		for (Interact *interact : controller->_interactions) {
+			if (!first && !interact->_actionName.empty())
+				first = interact;
+			else if (first && !second && interact->_actionName != first->_actionName && !interact->_actionName.empty())
+				second = interact;
+		}
+		if (first && second) {
+			const Common::String scene1 = ids.findName(first->_sceneId);
+			const Common::String object1 = ids.findName(first->_objectId);
+			const int savedWeight = first->_weight;
+			const float savedActivity = first->_activity;
+			const float savedImportance1 = first->_importance;
+			const float savedImportance2 = second->_importance;
+			MessageQueue queue(scene, false, 1);
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_VES_INTERACTION\" int=\"%s\" sc=\"%s\" obj=\"%s\" ves=\"77\"/>",
+				first->_actionName.c_str(), scene1.c_str(), object1.c_str()).c_str()));
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_ACTIVE_INTERACTION\" int=\"%s\" sc=\"%s\" obj=\"%s\" act=\"0.5\"/>",
+				first->_actionName.c_str(), scene1.c_str(), object1.c_str()).c_str()));
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_IMPORTANCE_INTERACTION\" id=\"%s %s\" impMax=\"1\" impMin=\"0\"/>",
+				first->_actionName.c_str(), second->_actionName.c_str()).c_str()));
+			queue.run(1);
+			check(first->_weight == 77, "CMessageQueue::ExecuteCmdSetVesInteraction (10DACC): the weight of the interaction");
+			check(first->_activity == 0.5f, "CMessageQueue::ExecuteCmdSetActiveInteraction (10DD28): the activity, add defaults to 0");
+			// the n-th gets max - n * (max - min) / (count + 1): 1 and 1/3
+			check(first->_importance == 1.0f && ABS(second->_importance - (1.0f - 1.0f / 3.0f)) < 0.0001f, "CMessageQueue::ExecuteCmdSetImpInteraction (10DBF0): importance max - n * step");
+			first->_weight = savedWeight;
+			first->_activity = savedActivity;
+			first->_importance = savedImportance1;
+			second->_importance = savedImportance2;
+		} else {
+			check(false, "CMessageQueue::ExecuteCmdSetVesInteraction: the project has two named interactions");
+		}
+	}
+
+	// ADD_INV_ITEM, REMOVE_INV_ITEM, REMOVE_ALL_INV: by the name of the item
+	{
+		Inventory *inventory = g_ngi->_inventory;
+		InventoryItem *item = inventory && !inventory->_items.empty() ? inventory->_items.front() : nullptr;
+		if (item) {
+			const Common::String name = item->_id;
+			MessageQueue queue(scene, false, 1);
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"REMOVE_ALL_INV\"/>").c_str()));
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"ADD_INV_ITEM\" id=\"%s\"/>", name.c_str()).c_str()));
+			queue.run(1);
+			check(item->_counter == 1, "CMessageQueue::ExecuteCmdRemoveAllInv (10C81A), ExecuteCmdAddInvItem (10DF08): by the name of the item");
+			MessageQueue remove(scene, false, 1);
+			remove.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"REMOVE_INV_ITEM\" id=\"%s\"/>", name.c_str()).c_str()));
+			remove.run(1);
+			check(item->_counter == 0, "CMessageQueue::ExecuteCmdRemoveInvItem (10DF68): the item is removed");
+		} else {
+			check(false, "CMessageQueue::ExecuteCmdAddInvItem: the inventory has items");
+		}
+	}
+
+	// SHOW, HIDE, START_MOVEMENT, STOP_MOVEMENT, SET_STATIC on an animation of scene 6
+	{
+		Scene *scene6 = nullptr;
+		AniObject *handle = nullptr;
+		Movement *movement = nullptr;
+		for (SceneTagList::iterator tag = g_ngi->_gameProject->_sceneTagList->begin(); tag != g_ngi->_gameProject->_sceneTagList->end() && !handle; ++tag) {
+			if (!tag->_scene || !tag->_initialized)
+				continue;
+			for (uint i = 0; i < tag->_scene->_aniObjects.size() && !handle; i++) {
+				AniObject *candidate = tag->_scene->_aniObjects[i];
+				if (candidate->_oldAni || !candidate->currStatics() || candidate->_copyId != 0 || candidate->currMovement())
+					continue;
+				for (Movement *candidateMove : candidate->_movements) {
+					if (candidateMove->_prevStaticId > 0 && !candidateMove->_phases.empty() && candidate->getStatic(candidateMove->_prevStaticId))
+						movement = candidateMove;
+				}
+				if (movement) {
+					handle = candidate;
+					scene6 = tag->_scene;
+				}
+			}
+		}
+		if (handle) {
+			PicAniInfo savedInfo;
+			handle->getPicAniInfo(savedInfo);
+			const Common::String aniName = ids.findName(handle->_id);
+			const Common::String moveName = ids.findName(movement->_id);
+			const Common::String staticName = ids.findName(handle->currStatics()->_staticsId);
+			handle->stopMovement();
+			handle->_flags &= ~4;
+			handle->_objectFlags &= ~1;
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SHOW\" ani=\"%s\" x=\"123.5\" y=\"200.25\" z=\"17\"/>", aniName.c_str()).c_str()));
+				queue.run(1);
+				check(handle->topLeftXF() == 123.5f && handle->topLeftYF() == 200.25f && handle->_z == 17.0f && (handle->_flags & 4) && (handle->_objectFlags & 1),
+					"CMessageQueue::ExecuteCmdShow (10CE00): SetPos x, y, z as floats, the visible bit");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SHOW\" ani=\"%s\" z=\"-5000\" mirror=\"true\" static=\"%s\"/>", aniName.c_str(), staticName.c_str()).c_str()));
+				queue.run(1);
+				check(handle->_z == 17.0f && (handle->_flags & 8) && handle->currStatics()->_staticsId == handle->getStaticsId(),
+					"CMessageQueue::ExecuteCmdShow: z below -1000 keeps the old z, the mirror and the statics are set");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"HIDE\" vis=\"%s\"/>", aniName.c_str()).c_str()));
+				queue.run(1);
+				check(!(handle->_flags & 4) && !(handle->_objectFlags & 1), "CMessageQueue::ExecuteCmdHide (10D184): the visible bit goes");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				Command *byId = new Command();
+				byId->_cmd = kCmdShow;
+				byId->_excFlags = 2;
+				byId->setParamInt("aniId", handle->_id);
+				byId->setParamInt("copy", 0);
+				byId->setParamInt("moveId", movement->_id);
+				queue.addCommandToEnd(byId);
+				queue.run(1);
+				check((handle->_flags & 4) && handle->currStatics() && handle->currStatics()->_staticsId == movement->_prevStaticId,
+					"CMessageQueue::ExecuteCmdShow: the object by aniId, the statics of the movement");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"START_MOVEMENT\" ani=\"%s\" mov=\"%s\" cycled=\"1\" wait=\"1\"/>", aniName.c_str(), moveName.c_str()).c_str()));
+				queue.run(1);
+				check(queue._state == 2 && handle->currMovement() && handle->currMovement()->_id == movement->_id, "CMessageQueue::ExecuteCmdStartMove (10D2C0): the movement starts, a waiting command keeps the queue");
+				MessageQueue stop(scene6, false, 1);
+				stop.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"STOP_MOVEMENT\" ani=\"%s\" mov=\"%s\" copy=\"-1\"/>", aniName.c_str(), moveName.c_str()).c_str()));
+				stop.run(1);
+				check(!handle->currMovement() || !(handle->_flags & 1), "CMessageQueue::ExecuteCmdStopMovement (10E248): the movement stops (copy -1: every copy)");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_STATIC\" ani=\"%s\" stat=\"%s\" mirror=\"0\"/>", aniName.c_str(), staticName.c_str()).c_str()));
+				queue.run(1);
+				check(handle->currStatics() && handle->currStatics()->_staticsId == handle->getStaticsId() && !(handle->_flags & 8), "CMessageQueue::ExecuteCmdStatic (10E514): SetStatic with the mirror of the command");
+			}
+			handle->setPicAniInfo(savedInfo);
+		} else {
+			check(false, "the object commands: scene 6 has a plain animation with a movement");
+		}
+	}
+
+	// FADE: the params of the fader, the queue waits until the fader leaves the state
+	{
+		Fader &fader = g_ngi->_fader;
+		const int savedState = fader.getState();
+		const float savedAlpha = fader.getAlpha();
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"FADE\" state=\"1\" alpha=\"0.5\" delayin=\"10\" delayout=\"20\" delaywait=\"30\" wait=\"1\"/>"));
+		queue.run(1);
+		check(queue._state == 2 && fader.getState() == 1 && fader.getAlpha() == 0.5f && fader.getDelayIn() == 10 && fader.getDelayOut() == 20 && fader.getDelayWait() == 30,
+			"CMessageQueue::ExecuteCmdFade (10CC48): state, alpha and the three delays; a waiting fade keeps the queue");
+		queue.update(0);
+		check(queue._state == 2, "CMessageQueue::UpdateCmdFade (10FBAC): the fader is still in the state");
+		fader.setState(0);
+		queue.update(0);
+		check(queue._state == 0, "UpdateCmdFade: the fader left the state, the queue goes on");
+		fader.setState(savedState);
+		fader.setAlpha(savedAlpha);
+	}
+
+	// MOVIE with a missing file: the queue waits for the player; finalMovie sets CGame +28
+	{
+		const bool savedSetting = g_ngi->_sceneSetting;
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"MOVIE\" fname=\"nofile.avi\" dontStretch=\"1\" finalMovie=\"1\" wait=\"1\"/>"));
+		queue.run(1);
+		const bool waiting = queue._state == 2;
+		check(waiting && g_ngi->_sceneSetting, "CMessageQueue::ExecuteCmdMovie (10DE64): PlayMovie, the final movie sets CGame +28; a waiting movie keeps the queue");
+		queue.update(0);
+		check(queue._state == 2, "CMessageQueue::UpdateCmdMovie (10F9FC): the movie plays until the player updated");
+		g_ngi->moviePlayer().update(); // CGame::Update: InitPlaying fails for the missing file
+		queue.update(0);
+		check(queue._state == 0, "UpdateCmdMovie: the movie is over, the queue goes on");
+		g_ngi->_sceneSetting = savedSetting;
+	}
+
+	// TALK: a part that is not said; the scene of the stack as the original reads it
+	{
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"TALK\" dialogpart=\"ANI_MAN\" wait=\"1\"/>"));
+		queue.run(1);
+		check(queue._state == 2 && queue.getCommandNumByType(kCmdTalk) == 0, "CMessageQueue::ExecuteCmdTalk (10D678): the command waits");
+		queue.update(0);
+		check(queue._state == 0, "CMessageQueue::UpdateCmdTalk (10F918): the part is not said, the queue goes on");
+	}
+
+	// back: the controller that the scene had
+	recorder = static_cast<RecordController *>(scene->_controller.release());
+	scene->setController(saved);
+	delete recorder;
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -3887,6 +4499,8 @@ void runXmlCheck(const Common::String &what) {
 	checkOnShow();
 	checkCleanXml();
 	checkRoamingList();
+	checkMoveToInfo();
+	checkGameObject();
 	XmlCheck::checkSetupRoaming();
 	XmlCheck::checkRoamingParams();
 	checkBehaviorSounds();
@@ -3895,6 +4509,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();
+	XmlCheck::checkQueueCommands();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
 	if (what.hasPrefix("load:"))

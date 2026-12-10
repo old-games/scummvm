@@ -182,8 +182,7 @@ void MessageQueueBuilder::addCmdStartSliding(uint aniId, uint moveId, Vector2 st
 void MessageQueueBuilder::addCmdTalk(uint dialogPartId, uint sceneId, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdTalk (the queue cannot run TALK)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdTalk, wait);
 	setParamName(command, "dialogpart", dialogPartId);
 	if (sceneId != 0)
 		setParamName(command, "scene", sceneId);
@@ -235,8 +234,7 @@ void MessageQueueBuilder::addCmdSound(uint soundId, bool cycled, bool stop, int 
 void MessageQueueBuilder::addCmdSetVesInteraction(const Common::String &interaction, uint sceneId, uint objId, int ves, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdSetVesInteraction (the queue cannot run this command)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdSetVesInteraction, wait);
 	setParamString(command, "int", interaction);
 	setParamName(command, "scene", sceneId);
 	setParamName(command, "obj", objId);
@@ -248,8 +246,7 @@ void MessageQueueBuilder::addCmdSetVesInteraction(const Common::String &interact
 void MessageQueueBuilder::addCmdSetImpInteraction(const Common::String &id, float impMax, float impMin, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdSetImpInteraction (the queue cannot run this command)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdSetImpInteraction, wait);
 	setParamString(command, "id", id);
 	command->setParamFloat("impMax", impMax);
 	command->setParamFloat("impMin", impMin);
@@ -260,8 +257,7 @@ void MessageQueueBuilder::addCmdSetImpInteraction(const Common::String &id, floa
 void MessageQueueBuilder::addCmdSetActiveInteraction(const Common::String &interaction, uint sceneId, uint objId, float act, float add, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdSetActiveInteraction (the queue cannot run this command)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdSetActiveInteraction, wait);
 	setParamString(command, "int", interaction);
 	setParamName(command, "scene", sceneId);
 	setParamName(command, "obj", objId);
@@ -274,8 +270,7 @@ void MessageQueueBuilder::addCmdSetActiveInteraction(const Common::String &inter
 void MessageQueueBuilder::addCmdMovie(const Common::String &fileName, bool dontStretch, bool finalMovie, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdMovie (the queue cannot run MOVIE)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdMovie, wait);
 	setParamString(command, "fname", fileName);
 	setParamBool(command, "dontStretch", dontStretch);
 	setParamBool(command, "finalMovie", finalMovie);
@@ -306,16 +301,14 @@ void MessageQueueBuilder::addCmdRemoveInvItem(const Common::String &id, int posi
 void MessageQueueBuilder::addCmdRemoveAllInvItems(int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdRemoveAllInvItems (the queue cannot run this command)");
-	place(newCommand(kCmdNone, wait), position);
+	place(newCommand(kCmdRemoveAllInv, wait), position);
 }
 
 // CMessageQueueBuilder::AddCmdFade (EE528)
 void MessageQueueBuilder::addCmdFade(int state, float alpha, int delayIn, int delayOut, int delayWait, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdFade (the queue cannot run FADE)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdFade, wait);
 	command->setParamInt("state", state);
 	command->setParamFloat("alpha", alpha);
 	command->setParamInt("delayin", delayIn);
@@ -328,8 +321,7 @@ void MessageQueueBuilder::addCmdFade(int state, float alpha, int delayIn, int de
 void MessageQueueBuilder::addCmdEnableBhvrAni(uint aniId, bool enable, uint moveId, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdEnableBhvrAni (the queue cannot run this command)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdEnableBhvr, wait);
 	setParamName(command, "ani", aniId);
 	setParamName(command, "move", moveId);
 	setParamBool(command, "enable", enable);
@@ -340,8 +332,7 @@ void MessageQueueBuilder::addCmdEnableBhvrAni(uint aniId, bool enable, uint move
 void MessageQueueBuilder::addCmdEnableBhvrSound(uint soundId, bool enable, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdEnableBhvrSound (the queue cannot run this command)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdEnableBhvr, wait);
 	setParamName(command, "sound", soundId);
 	setParamBool(command, "enable", enable);
 	place(command, position);
@@ -351,8 +342,7 @@ void MessageQueueBuilder::addCmdEnableBhvrSound(uint soundId, bool enable, int p
 void MessageQueueBuilder::addCmdSetFlags(uint sceneId, uint objId, int flags, int position, bool wait, int copy) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdSetFlags (the queue cannot run SET_FLAGS)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdSetFlags, wait);
 	setParamName(command, "scene", sceneId);
 	setParamName(command, "vis", objId);
 	command->setParamInt("copy", copy);
@@ -364,8 +354,7 @@ void MessageQueueBuilder::addCmdSetFlags(uint sceneId, uint objId, int flags, in
 void MessageQueueBuilder::addCmdPopScene(int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdPopScene (the queue cannot run POP_SCENE)");
-	place(newCommand(kCmdNone, wait), position);
+	place(newCommand(kCmdPopScene, wait), position);
 }
 
 // CMessageQueueBuilder::AddCmdPause (EE840)
@@ -382,8 +371,7 @@ void MessageQueueBuilder::addCmdPause(float delay, int position, bool wait) {
 void MessageQueueBuilder::addCmdStopMovement(uint aniId, uint moveId, int position, bool wait, int copy) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdStopMovement (the queue cannot run STOP_MOVEMENT)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdStopMovement, wait);
 	command->setParamInt("aniId", aniId);
 	setParamName(command, "mov", moveId);
 	command->setParamInt("copy", copy);
