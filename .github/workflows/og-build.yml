@@ -236,18 +236,31 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ccache default-jdk-headless
           echo "$ANDROID_TOOLCHAIN/sysroot/usr/bin/aarch64-linux-android/21" >> "$GITHUB_PATH"
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$GITHUB_WORKSPACE/.gradle-home" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
         with:
           path: .ccache
           key: ccache-android-arm64-${{ github.sha }}
           restore-keys: ccache-android-arm64-
+      # Кеш зависимостей Gradle и самого Gradle: без него каждая сборка качает их заново,
+      # и Maven Central иногда отвечает 429 Too Many Requests
+      - id: gradle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .gradle-home/caches
+            .gradle-home/wrapper
+          key: gradle-android-${{ hashFiles('dists/android/*.gradle', 'dists/android/gradle.properties', 'dists/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-android-
       - name: Configure
         run: ./configure --host=android-arm64-v8a $CONFIGURE_FLAGS
       - name: Build
+        # Только нативные библиотеки: цель по умолчанию (all) ещё и собирает debug APK через
+        # Gradle — лишний запуск Gradle, APK собирается ниже
         run: |
           ccache -M 2G
-          make -j$(nproc) VER_REV='${{ needs.version.outputs.rev }}'
+          make -j$(nproc) VER_REV='${{ needs.version.outputs.rev }}' libscummvm.so libloader.so
           ccache -s
       - uses: actions/cache/save@v4
         if: always()
@@ -287,6 +300,17 @@ jobs:
           make androiddistdebug VER_REV='${{ needs.version.outputs.rev }}'
           mkdir -p out
           mv debug/ScummVM-debug.apk "out/scummvm-${{ needs.version.outputs.name }}-android-arm64-v8a-debug.apk"
+      - name: Prepare Gradle cache
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        # Файлы блокировок и служебные файлы Gradle в кеш не нужны
+        run: rm -f .gradle-home/caches/modules-2/modules-2.lock .gradle-home/caches/modules-2/gc.properties
+      - uses: actions/cache/save@v4
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .gradle-home/caches
+            .gradle-home/wrapper
+          key: gradle-android-${{ hashFiles('dists/android/*.gradle', 'dists/android/gradle.properties', 'dists/android/gradle/wrapper/gradle-wrapper.properties') }}
       - uses: actions/upload-artifact@v4
         with:
           name: scummvm-${{ needs.version.outputs.name }}-android-arm64-v8a
