@@ -1,6 +1,7 @@
 # Сборка ScummVM OG (форк old-games) под Windows, Linux, macOS и Android.
 # Артефакты — на PR в og (ветки ru/*, ci/* собираются только через PR, можно черновой)
-# и на push в og; релиз на GitHub — на тег og-ГГГГММДД. macOS необязательна (см. задачу release).
+# и на push в og; релиз на GitHub — на тег og-ГГГГММДД. macOS необязательна (см. задачу release)
+# и собирается только на наших PR, тегах и ручном запуске (см. задачу macos).
 name: OG build
 
 on:
@@ -142,6 +143,13 @@ jobs:
   macos:
     name: macOS arm64
     needs: version
+    # Только PR из ru/* и ci/*, теги og-* и ручной запуск. На push в og и на PR синхронизации
+    # (master или sync/* → og) не собираем: раннеров macOS arm64 у GitHub часто нет, и эти сборки краснели
+    # зря, а сборку апстрима под macOS проверяет сам апстрим
+    if: >-
+      github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'pull_request' && github.head_ref != 'master'
+          && !startsWith(github.head_ref, 'sync/'))
     # Библиотеки Homebrew собраны под версию macOS раннера — она и будет минимальной
     runs-on: macos-15
     env:
