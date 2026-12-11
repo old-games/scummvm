@@ -41,17 +41,14 @@ namespace NGI {
 // The queue whose command runs: the scene handlers look it up by id (getMessageQueueById)
 static MessageQueue *s_executingQueue = nullptr;
 
-// CIDList::FindId: 0 for a name that is not in the list
+// CIDList::FindId (1054D8)
 static uint32 findId(const Common::String &name) {
-	uint32 id = 0;
-	if (!name.empty() && g_ngi->_gameProject)
-		g_ngi->_gameProject->_objectIds.findId(name, id);
-	return id;
+	return g_ngi->_gameProject->_objectIds.find(name.c_str());
 }
 
 // The scene of a command: the parameter "scene" (FindScene), else the scene of the queue
 static Scene *commandScene(Scene *queueScene, const Command *cmd) {
-	Scene *scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+	Scene *scene = queueScene;
 	const Common::String name = cmd->getParamString("scene", "");
 	if (!name.empty())
 		scene = g_ngi->findScene(findId(name));
@@ -483,6 +480,7 @@ MessageQueue::MessageQueue(Scene *scene, bool deleteAfter, int interruptState) {
 	_scene = scene;
 	_deleteAfter = deleteAfter;
 	_interruptState = interruptState;
+	_title = "empty"; // CGameObject::CGameObject(CScene *) (F0484)
 }
 
 // CMessageQueue::CheckId (10C72A)
@@ -524,18 +522,18 @@ MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) {
 
 	for (Common::List<Command *>::iterator it = src->_commands.begin(); it != src->_commands.end(); ++it) {
 		Command *ex = (*it)->createClone();
-		ex->_excFlags |= 2;
+		ex->_excFlags |= 2; // the queue owns its commands
 
 		_commands.push_back(ex);
 	}
 	_field_14 = src->_field_14;
 
 	if (g_ngi->_gameVersion >= 201509) {
-		// state 0, index -1; the copy belongs to no scene yet (CScene::RunQueue / AddQueue)
+		// state 0, index -1; the queue id (+12) and the flags (+8) are not copied
 		_parId = 0;
 		_id = newQueueId();
-		_queueId = src->_queueId;
-		_flags = src->_flags & ~kInGlobalQueue;
+		_queueId = 0;
+		_flags = 0;
 		_title = src->_title;
 		_interact = src->_interact; // +68 (110108)
 		_isFinished = 0;
@@ -862,7 +860,7 @@ void MessageQueue::run(int interruptState) {
 	if (interruptState != 4)
 		_interruptState = interruptState;
 	if (isNeedSave())
-		g_ngi->onStartQueue(_queueId, _scene ? _scene->_sceneId : 0);
+		g_ngi->onStartQueue(_queueId, _scene->_sceneId);
 	_curIndex = -1;
 	debugC(2, kDebugInfo, "INFO t %u queue %d (%s) runs in scene %d, interrupt state %d, %d commands", g_system->getMillis(), _id, _title.c_str(), _scene ? _scene->_sceneId : 0, _interruptState,
 		(int)getCount());
@@ -964,8 +962,7 @@ void MessageQueue::executeCmdPause(Command *cmd) {
 }
 
 // The object of a MOVETO command: "obj" (a name) else "objId", with the copy "copy"
-static GameObject *moveToObject(Scene *queueScene, const Command *cmd) {
-	Scene *scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+static GameObject *moveToObject(Scene *scene, const Command *cmd) {
 	if (!scene)
 		return nullptr;
 	uint32 id = 0;
@@ -1133,9 +1130,11 @@ static Scene *userCommandScene(const Command *cmd, Scene *queueScene) {
 		sceneInStack = static_cast<int>(g_ngi->_sceneStack.size()) - 1;
 	if (sceneInStack >= 0 && static_cast<int>(g_ngi->_sceneStack.size()) > sceneInStack)
 		scene = g_ngi->getSceneInStack(sceneInStack);
-	// the original has no fallback for a queue without a scene
 	if (!scene)
-		scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+		scene = queueScene;
+	// D191: the original reads the scene of the queue without a check
+	if (!scene)
+		warning("userCommandScene: the queue has no scene");
 	return scene;
 }
 
@@ -1314,9 +1313,9 @@ void MessageQueue::executeCmdHide(Command *cmd) {
 	GameObject *object = scene->findVisibleObject(id, copy);
 	if (!object) {
 		if (cmd->getParamInt("objId", 0) == 0 ||
-				(id = cmd->getParamInt("objId", 0), (object = scene->findVisibleObject(id, copy)) == nullptr)) {
+				(id = cmd->getParamInt("objId", 0), (object = _scene->findVisibleObject(id, copy)) == nullptr)) {
 			if (copy == 0)
-				object = scene->findVisibleObjectAnyCopy(id);
+				object = _scene->findVisibleObjectAnyCopy(id);
 		}
 	}
 	if (!object) {
@@ -1329,7 +1328,7 @@ void MessageQueue::executeCmdHide(Command *cmd) {
 
 // CMessageQueue::ExecuteCmdStartMove (10D2C0): CAniObject::StartMovement (F0D46), no queue id
 void MessageQueue::executeCmdStartMove(Command *cmd) {
-	Scene *scene = commandScene(_scene, cmd);
+	Scene *scene = _scene;
 	if (!scene)
 		return;
 	const uint32 aniId = findId(cmd->getParamString("ani", ""));
@@ -1356,7 +1355,7 @@ void MessageQueue::executeCmdStartMove(Command *cmd) {
 
 // CMessageQueue::ExecuteCmdStartSliding (10D49C)
 void MessageQueue::executeCmdStartSliding(Command *cmd) {
-	Scene *scene = commandScene(_scene, cmd);
+	Scene *scene = _scene;
 	if (!scene)
 		return;
 	const uint32 aniId = findId(cmd->getParamString("ani", ""));
@@ -1383,7 +1382,7 @@ void MessageQueue::executeCmdStartSliding(Command *cmd) {
 
 // CMessageQueue::ExecuteCmdStopMovement (10E248): CAniObject::StopMovement(id) (EEB6A)
 void MessageQueue::executeCmdStopMovement(Command *cmd) {
-	Scene *scene = commandScene(_scene, cmd);
+	Scene *scene = _scene;
 	if (!scene)
 		return;
 	const uint32 aniId = findId(cmd->getParamString("ani", ""));
@@ -1403,7 +1402,7 @@ void MessageQueue::executeCmdStopMovement(Command *cmd) {
 
 // CMessageQueue::ExecuteCmdStatic (10E514): SetStatic (slot 140), the mirror stays by default
 void MessageQueue::executeCmdStatic(Command *cmd) {
-	Scene *scene = commandScene(_scene, cmd);
+	Scene *scene = _scene;
 	if (!scene)
 		return;
 	const uint32 aniId = findId(cmd->getParamString("ani", ""));
@@ -1482,7 +1481,7 @@ void MessageQueue::update(uint32 elapsed) {
 
 // CMessageQueue::UpdateCmdStartMove (10F740): the original crashes on a missing object
 void MessageQueue::updateCmdStartMove(Command *cmd) {
-	Scene *scene = _scene ? _scene : g_ngi->getCurrentScene();
+	Scene *scene = _scene;
 	if (!scene) {
 		nextCommand();
 		return;
@@ -1508,7 +1507,7 @@ void MessageQueue::updateCmdStartMove(Command *cmd) {
 
 // CMessageQueue::UpdateCmdStartSliding (10F81C)
 void MessageQueue::updateCmdStartSliding(Command *cmd) {
-	Scene *scene = _scene ? _scene : g_ngi->getCurrentScene();
+	Scene *scene = _scene;
 	AniObject *ani = scene ? commandAni(scene, findId(cmd->getParamString("ani", "")), cmd->getParamInt("copy", 0), cmd) : nullptr;
 	if (!ani || ani->isSlidingEnd(cmd->getParamFloat("endX", 0.0f), cmd->getParamFloat("endY", 0.0f))) {
 		if (ani)

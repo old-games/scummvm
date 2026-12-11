@@ -124,8 +124,9 @@ void Cursor::init() {
 	_object = scene ? scene->findVisibleObject(ids.find(_objectName.c_str()), 0) : nullptr;
 	if (!_object)
 		warning("CCursor::Init: the picture %s of the pointer %d was not found", _objectName.c_str(), _type);
-	if (!_move.empty()) {
-		warning("STUB/untested: CCursor::Init starts the movement %s of the pointer", _move.c_str());
+	// the virtual StartMovement of a picture does not exist: only an animation moves
+	if (!_move.empty() && _object && _object->_objtype == kObjTypeStaticANIObject) {
+		static_cast<AniObject *>(_object)->startMovement(ids.find(_move.c_str()), 0, -1, false, true, false, -1, false);
 		_frame = 0;
 	}
 }
@@ -160,10 +161,7 @@ uint Cursor::unload() {
 bool Cursor::update(uint32 elapsed) {
 	if (_frame < 0)
 		return false;
-	if (!_object || _object->_objtype != kObjTypeStaticANIObject) {
-		warning("STUB/untested: CCursor::Update of a pointer that is not an animation");
-		return false;
-	}
+	// Init sets the frame only for an animation
 	AniObject *ani = static_cast<AniObject *>(_object);
 	ani->update(elapsed);
 	const int curFrame = ani->getCurFrame();
@@ -204,20 +202,23 @@ uint CursorController::unload() {
 	return size;
 }
 
-// CGame +28 (a scene is being set: the type 7) is not modelled
+// CCursorController::CalcCursorType (F5802); PP_SetSystemCursor is empty on Android
 void CursorController::calcCursorType() {
-	Scene *scene = g_ngi->getCurrentScene();
-	if (!scene)
-		return;
-	_cursorType = scene->getCursorType(_hotSceneX, _hotSceneY);
-	const bool inventory = g_ngi->isInventoryEnabled();
-	if (inventory) {
-		const int inventoryType = g_ngi->_inventory->getCursorType(_hotScreenX, _hotScreenY);
-		if (inventoryType != -1)
-			_cursorType = inventoryType;
+	if (g_ngi->_sceneSetting) {
+		_cursorType = 7;
+	} else {
+		_cursorType = g_ngi->getCurrentScene()->getCursorType(_hotSceneX, _hotSceneY);
+		if (g_ngi->isInventoryEnabled()) {
+			const int inventoryType = g_ngi->_inventory->getCursorType(_hotScreenX, _hotScreenY);
+			if (inventoryType != -1)
+				_cursorType = inventoryType;
+		}
 	}
-	_objectVisible = scene->isCursorObjectRender(_hotSceneX, _hotSceneY);
-	if (inventory)
+	_objectVisible = true;
+	if (g_ngi->_sceneSetting)
+		return;
+	_objectVisible = g_ngi->getCurrentScene()->isCursorObjectRender(_hotSceneX, _hotSceneY);
+	if (g_ngi->isInventoryEnabled())
 		_objectVisible = _objectVisible && g_ngi->_inventory->Scene::isCursorObjectRender(_hotSceneX, _hotSceneY);
 }
 
@@ -570,11 +571,15 @@ void CursorController::setObject(GameObject *object, float offsetX, float offset
 }
 
 int CursorController::getObjectId() const {
-	return _object ? _object->_id : 0;
+	return _object ? _object->getKey() : 0;
 }
 
-Common::Point CursorController::getObjectPos(const GameObject &object) const {
-	return Common::Point(_screenX + _objectOffsetX, _screenY + _objectOffsetY);
+// CCursorController::GetObjectPos (F55AA)
+Vector2 CursorController::getObjectPos(const GameObject &object) const {
+	Vector2 pos;
+	pos.x = _screenX + _objectOffsetX;
+	pos.y = _screenY + _objectOffsetY;
+	return pos;
 }
 
 void CursorController::adjustCursor(float offsetX, float offsetY, float scaleX, float scaleY) {
@@ -669,12 +674,12 @@ GameObject *CursorController::getInteractHitObject() {
 
 int CursorController::getHitObjectId() {
 	GameObject *object = getHitObject();
-	return object ? object->_id : 0;
+	return object ? object->getKey() : 0;
 }
 
 int CursorController::getInteractHitObjectId() {
 	GameObject *object = getInteractHitObject();
-	return object ? object->_id : 0;
+	return object ? object->getKey() : 0;
 }
 
 bool CursorController::isObjectHit(const GameObject *object) {
@@ -696,10 +701,10 @@ bool CursorController::isObjectHit(int objectId) {
 	return false;
 }
 
-bool CursorController::isObjectCopyHit(int copyId) {
+bool CursorController::isObjectCopyHit(int objectId) {
 	repopulateHitObjects(nullptr);
 	for (const GameObject *hit : _hitObjects) {
-		if (hit->_copyId == copyId)
+		if (static_cast<uint16>(hit->_id) == objectId)
 			return true;
 	}
 	return false;

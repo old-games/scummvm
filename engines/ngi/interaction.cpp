@@ -748,18 +748,30 @@ bool Interact::canBeRunNow(bool checkItem) const {
 
 	// ANY_OBJECT is 0xFFFF in the original, -2 here
 	if (checkItem && _cursorObjectId != 0 && _cursorObjectId != -2) {
-		const InventoryItem *item = g_ngi->_inventory ? g_ngi->_inventory->getItem(_cursorObjectId) : nullptr;
-		if (!item || item->_counter == 0)
+		if (g_ngi->_inventory->getItem(_cursorObjectId)->_counter == 0)
 			return false;
 	}
 
-	if (_objectStaticId && (_flags & 1) && object->_objtype == kObjTypeStaticANIObject) {
-		const AniObject *ani = static_cast<AniObject *>(object);
-		if (!ani->currStatics() || ani->currStatics()->_staticsId != _objectStaticId)
-			return false;
-	}
+	// only animations have a statics id: the original reads +164 of any object
+	return !_objectStaticId || !(_flags & 1) || static_cast<AniObject *>(object)->getStaticsId() == _objectStaticId;
+}
 
-	return true;
+// the CScene +176 list in 201509, the objects of the scene by kind before
+static Common::Array<GameObject *> sceneObjects(Scene *scene) {
+	if (g_ngi->_gameVersion >= 201509)
+		return scene->_renderables;
+	Common::Array<GameObject *> objects;
+	for (PictureObject *picture : scene->_pictureObjects)
+		objects.push_back(picture);
+	for (GameObject *object : scene->_roamingObjects) {
+		if (object->_objtype == kObjTypePictureObject)
+			objects.push_back(object);
+	}
+	for (AniObject *ani : scene->_renderableAnis)
+		objects.push_back(ani);
+	for (AniObject *ani : scene->getRoamingAnis())
+		objects.push_back(ani);
+	return objects;
 }
 
 // CInteractionController::GetAllRunableInteractions (107420)
@@ -768,9 +780,8 @@ void InteractionController::getAllRunnableInteractions(Scene *scene, Common::Arr
 	if (!findSceneInteractions(scene->_sceneId))
 		return;
 
-	Common::Array<GameObject *> renderables;
-	scene->getRenderables(renderables);
-	for (GameObject *object : renderables) {
+	Common::Array<GameObject *> objects = sceneObjects(scene);
+	for (GameObject *object : objects) {
 		// visible and not blocked (flag 4 of the object flags)
 		if (!(object->_flags & 4) || (object->_objectFlags & 4))
 			continue;
@@ -807,21 +818,44 @@ Interact *InteractionController::findInteractionByName(const Common::String &nam
 	return nullptr;
 }
 
-bool InteractionController::setActive(const Common::String &name, int sceneId, int objectId, float act, float add) {
-	for (Interact *interaction : _interactions) {
-		if ((sceneId && interaction->_sceneId != sceneId) || (objectId && interaction->_objectId != objectId))
-			continue;
-		if (interaction->_actionName != name)
-			continue;
-
-		if (add == 0.0f)
-			interaction->_activity = act;
-		else
-			interaction->_activity += add;
-		return true;
+// the first interaction of the name; the scene and the object key narrow the maps
+Interact *InteractionController::findNamedInteraction(const Common::String &name, int sceneId, int objectKey) {
+	if (g_ngi->_gameVersion >= 201509) {
+		for (const SceneInteractions &scene : _scenes) {
+			if (sceneId && scene._sceneId != sceneId)
+				continue;
+			for (const ObjectInteractions &object : scene._objects) {
+				if (objectKey && object._key != objectKey)
+					continue;
+				for (Interact *interaction : object._interacts) {
+					if (interaction->_actionName == name)
+						return interaction;
+				}
+			}
+		}
+		return nullptr;
 	}
 
-	return false;
+	for (Interact *interaction : _interactions) {
+		if ((sceneId && interaction->_sceneId != sceneId) || (objectKey && interaction->_objectId != objectKey))
+			continue;
+		if (interaction->_actionName == name)
+			return interaction;
+	}
+	return nullptr;
+}
+
+// CInteractionController::SetActive (106E84)
+bool InteractionController::setActive(const Common::String &name, int sceneId, int objectId, float act, float add) {
+	Interact *interaction = findNamedInteraction(name, sceneId, objectId);
+	if (!interaction)
+		return false;
+
+	if (add == 0.0f)
+		interaction->_activity = act;
+	else
+		interaction->_activity += add;
+	return true;
 }
 
 // CInteract::CanRun (105E48)
@@ -1043,9 +1077,7 @@ Interact *InteractionController::findInteraction(Scene *scene, int objectKey, in
 		const bool incorrectItem = candidate->_actionName == "INT_INCORRECT_ITEM";
 		// the wrong-item interaction takes any item; the others need the item (unless a4 = -1)
 		if ((incorrectItem && cursor->getObject()) || ((candidate->_cursorObjectId == cursor->getObjectId() || a4 != -1) && !incorrectItem)) {
-			GameObject *object = candidate->getObject();
-			const int staticsId = object && object->_objtype == kObjTypeStaticANIObject ? static_cast<AniObject *>(object)->getStaticsId() : 0;
-			if (candidate->_objectStaticId == 0 || candidate->_objectStaticId == staticsId)
+			if (candidate->_objectStaticId == 0 || candidate->_objectStaticId == static_cast<AniObject *>(candidate->getObject())->getStaticsId())
 				best = candidate;
 		}
 	}
@@ -1075,7 +1107,7 @@ bool InteractionController::isAnyInteraction(Scene *scene, int objectKey) {
 // CInteractionController::FindInteraction(objects) (106CD0)
 Interact *InteractionController::findInteraction(const Common::Array<GameObject *> &objects) {
 	Scene *scene = g_ngi->getSceneInStack(0);
-	if (!scene || !findSceneInteractions(scene->_sceneId))
+	if (!findSceneInteractions(scene->_sceneId))
 		return nullptr;
 
 	for (GameObject *object : objects) {
@@ -1104,8 +1136,6 @@ Interact *InteractionController::findInteraction(const Common::Array<GameObject 
 // CInteractionController::FindInteraction(x, y) (1072AC)
 Interact *InteractionController::findInteraction(float x, float y) {
 	Scene *scene = g_ngi->getSceneInStack(0);
-	if (!scene)
-		return nullptr;
 	Common::Array<GameObject *> objects;
 	scene->getVisObjsVHitInteract(objects, x, y);
 	return findInteraction(objects);
@@ -1137,24 +1167,6 @@ bool InteractionController::tryStartInteract(Scene *scene, Interact *interact) {
 	return true;
 }
 
-// the CScene +176 list in 201509, the objects of the scene by kind before
-static Common::Array<GameObject *> sceneObjects(Scene *scene) {
-	if (g_ngi->_gameVersion >= 201509)
-		return scene->_renderables;
-	Common::Array<GameObject *> objects;
-	for (PictureObject *picture : scene->_pictureObjects)
-		objects.push_back(picture);
-	for (GameObject *object : scene->_roamingObjects) {
-		if (object->_objtype == kObjTypePictureObject)
-			objects.push_back(object);
-	}
-	for (AniObject *ani : scene->_renderableAnis)
-		objects.push_back(ani);
-	for (AniObject *ani : scene->getRoamingAnis())
-		objects.push_back(ani);
-	return objects;
-}
-
 // CInteractionController::FindImportantInteraction (107330): highest importance in the scene
 Interact *InteractionController::findImportantInteraction(Scene *scene) {
 	if (!findSceneInteractions(scene->_sceneId))
@@ -1174,12 +1186,9 @@ Interact *InteractionController::findImportantInteraction(Scene *scene) {
 				if (interact->_cursorObjectId == 0) {
 					result = interact;
 					importance = interact->_importance;
-				} else {
-					const InventoryItem *item = g_ngi->_inventory->getItem(interact->_cursorObjectId);
-					if (item && item->_counter != 0) {
-						result = interact;
-						importance = interact->_importance;
-					}
+				} else if (g_ngi->_inventory->getItem(interact->_cursorObjectId)->_counter != 0) {
+					result = interact;
+					importance = interact->_importance;
 				}
 			}
 		}
@@ -1201,13 +1210,8 @@ void InteractionController::getAllImportantInteractions(Scene *scene, Common::Ar
 			continue;
 		for (Interact *interact : entry->_interacts) {
 			if (interact->_importance > 0.0f && interact->_activity >= 0.9999f) {
-				if (interact->_cursorObjectId == 0) {
+				if (interact->_cursorObjectId == 0 || g_ngi->_inventory->getItem(interact->_cursorObjectId)->_counter != 0)
 					result.push_back(interact);
-				} else {
-					const InventoryItem *item = g_ngi->_inventory->getItem(interact->_cursorObjectId);
-					if (item && item->_counter != 0)
-						result.push_back(interact);
-				}
 			}
 		}
 	}
@@ -1249,14 +1253,22 @@ int InteractionController::getCurrentInteractObjectKey(Scene *scene) {
 
 // CInteractionController::OnUpdate (105D24)
 void InteractionController::onUpdate(uint elapsed) {
-	for (Interact *interact : _interactions)
-		interact->onUpdate(elapsed);
+	for (const SceneInteractions &scene : _scenes) {
+		for (const ObjectInteractions &object : scene._objects) {
+			for (Interact *interact : object._interacts)
+				interact->onUpdate(elapsed);
+		}
+	}
 }
 
 // CInteractionController::StopAllInteractions (105C36)
 void InteractionController::stopAllInteractions() {
-	for (Interact *interact : _interactions)
-		interact->stop();
+	for (const SceneInteractions &scene : _scenes) {
+		for (const ObjectInteractions &object : scene._objects) {
+			for (Interact *interact : object._interacts)
+				interact->stop();
+		}
+	}
 }
 
 // CInteractionController::StoppedAllInteractions (1068EA)
@@ -1309,15 +1321,11 @@ void InteractionController::cleanXml() {
 
 // CInteractionController::SetVes (106DC8): the first interaction with the name
 bool InteractionController::setVes(const Common::String &name, int sceneId, int objectId, int weight) {
-	for (Interact *interaction : _interactions) {
-		if ((sceneId && interaction->_sceneId != sceneId) || (objectId && interaction->_objectId != objectId))
-			continue;
-		if (interaction->_actionName != name)
-			continue;
-		interaction->_weight = weight;
-		return true;
-	}
-	return false;
+	Interact *interaction = findNamedInteraction(name, sceneId, objectId);
+	if (!interaction)
+		return false;
+	interaction->_weight = weight;
+	return true;
 }
 
 } // End of namespace NGI

@@ -118,7 +118,7 @@ class Phase : public StaticPhase {
 	/** CPhase::CPhase (EF508): the PHASE node of a movement */
 	Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int index, bool dxt, bool locale);
 	Phase(Phase *src, bool reverse);
-	void setCurrent(int objectId, bool load, bool silent);
+	Vector2 setCurrent(int objectId, bool load, bool silent);
 	void execCmd();
 
 	bool load(MfcArchive &file) override;
@@ -217,6 +217,13 @@ class Movement : public GameObject {
 	Movement(Movement *src, AniObject *ani);
 	Movement(Movement *src, int *flag1, int flag2, AniObject *ani);
 
+private:
+	void initFields();
+	/** CMovement::CMovement (F271C) */
+	void copyAndroid(Movement *src, AniObject *ani);
+
+public:
+
 	bool load(MfcArchive &file) override;
 	bool load(MfcArchive &file, AniObject *ani);
 
@@ -309,6 +316,8 @@ class AniObject : public GameObject {
 	int _animExFlag;
 	/** CAniObject +168: the id of the movement started last, kept when it stops */
 	int _lastMovementId = 0;
+	/** CAniObject +172: the time of the current phase (>= 201509) */
+	int _movementTime = 0;
 	int _counter;
 	int _targetFrame;
 
@@ -328,6 +337,8 @@ public:
 	void init(const XmlNode &node) override;
 	/** CAniObject::SetXmlData (F2CC8) and COldAniObject::SetXmlData (161DD0): isUnlock */
 	void setXmlData(const XmlNode &node) override;
+	/** CAniObject::GetXmlData (F2BC4); COldAniObject::GetXmlData 161A54 adds isUnlock */
+	void getXmlData(Common::String &text) override;
 
 	/** the Windows view of the position, the pivot (_x/_y hold the top left from 201509) */
 	int pivotX() const override;
@@ -417,9 +428,8 @@ public:
 	/** CAniObject::StartMovement (F0D46); cycled, reverse, startFrame are START_MOVEMENT attributes */
 	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false, bool cycled = false, bool reverse = false, int startFrame = -1,
 		bool silent = false);
-	void startMovementWithoutPhases(Movement *movement, bool mirror, bool reverse, int startFrame);
-	/** CAniObject::StartMovement (F0D46) and StartSliding (F0E3C) from 201509 */
-	bool startMovementTimed(Movement *mov, int stopFrame, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide = nullptr);
+	/** CAniObject::StartMovement (F0D46), run by startMovement from the 2015 build on */
+	bool startMovementAndroid(int movementId, int stopFrame, bool mirror, bool cycled, bool reverse, int startFrame, bool silent);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);
 	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled = false);
 	/** CAniObject::StartSliding (F0E3C), >= 201509: one slide vector for the whole movement */
@@ -429,8 +439,9 @@ public:
 	void show1(float x, float y, int movementId, int mqId);
 	void show2(int x, int y, int movementId, int mqId);
 	void playIdle();
-	/** CAniObject::Update (F2D7C) */
-	bool update(int counterdiff);
+	virtual bool update(int counterdiff);
+	/** CAniObject::Update (F2D7C), from the 2015 build on */
+	bool updateAndroid(int counterdiff);
 	void updateEnableCharacter();
 	/** The movement of the object (update without the queue pointer) */
 	bool updateAnimation(int counterdiff);

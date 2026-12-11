@@ -412,10 +412,12 @@ bool NGIEngine::handleSceneEvent(const Common::Event &event, GuiManager *manager
 	{
 		// CFPController::OnMouseLKeyDown/Up: the touch scrolls the scene or sends the hero to its end
 		const bool sceneTouch = usesXMLProject();
-		const bool onGui = manager && manager->hit(event.mouse);
 		FPController &controller = sceneController(*_currentScene);
-		const float sceneX = event.mouse.x + _currentScene->_x;
-		const float sceneY = event.mouse.y + _currentScene->_y;
+		const float scrollX = _currentScene->_x;
+		const float scrollY = _currentScene->_y;
+		const float sceneX = event.mouse.x + scrollX;
+		const float sceneY = event.mouse.y + scrollY;
+		const bool onGui = manager && manager->hit(sceneX, sceneY, scrollX, scrollY);
 		if (sceneTouch && event.type == Common::EVENT_LBUTTONDOWN && !onGui)
 			controller.onMouseLKeyDown(0, sceneX, sceneY);
 		if (sceneTouch && event.type == Common::EVENT_MOUSEMOVE)
@@ -449,15 +451,15 @@ bool NGIEngine::handleSceneEvent(const Common::Event &event, GuiManager *manager
 		case Common::EVENT_LBUTTONUP:
 		case Common::EVENT_RBUTTONDOWN:
 		case Common::EVENT_RBUTTONUP:
-			gui.onMouseMove(event.mouse);
+			gui.onMouseMove(0, sceneX, sceneY, scrollX, scrollY);
 			if (event.type == Common::EVENT_LBUTTONDOWN)
-				gui.onMouseLKeyDown(event.mouse);
+				gui.onMouseLKeyDown(0, sceneX, sceneY, scrollX, scrollY);
 			else if (event.type == Common::EVENT_LBUTTONUP)
-				gui.onMouseLKeyUp(event.mouse);
+				gui.onMouseLKeyUp(0, sceneX, sceneY, scrollX, scrollY);
 			else if (event.type == Common::EVENT_RBUTTONDOWN)
-				gui.onMouseRKeyDown(event.mouse);
+				gui.onMouseRKeyDown(0, sceneX, sceneY, scrollX, scrollY);
 			else if (event.type == Common::EVENT_RBUTTONUP)
-				gui.onMouseRKeyUp(event.mouse);
+				gui.onMouseRKeyUp(0, sceneX, sceneY, scrollX, scrollY);
 			return true;
 		default:
 			break;
@@ -974,8 +976,11 @@ void NGIEngine::onStartQueue(uint32 queueId, uint32 sceneId) {
 		_gameLoader->_interactionController->onStartQueue();
 	if (_inventory)
 		_inventory->onStartQueue();
-	for (uint i = 0; i < _sceneStack.size(); i++)
-		_sceneStack[i]->onStartQueue(queueId, sceneId);
+	for (uint i = 0; i < _sceneStack.size(); i++) {
+		// CGame::OnStartQueue (FCD3C) skips scenes that are not serializable (CGObject +4)
+		if (_gameVersion < 201509 || _sceneStack[i]->_serializable)
+			_sceneStack[i]->onStartQueue(queueId, sceneId);
+	}
 }
 
 // CGame::OnStopQueue (FCD96)
@@ -985,8 +990,10 @@ void NGIEngine::onStopQueue() {
 		_gameLoader->_interactionController->onStopQueue();
 	if (_inventory)
 		_inventory->onStopQueue();
-	for (uint i = 0; i < _sceneStack.size(); i++)
-		_sceneStack[i]->onStopQueue();
+	for (uint i = 0; i < _sceneStack.size(); i++) {
+		if (_gameVersion < 201509 || _sceneStack[i]->_serializable)
+			_sceneStack[i]->onStopQueue();
+	}
 }
 
 // CGame::Render (scene stack or scene, inventory), CCursorController::Render, CRender::Present

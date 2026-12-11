@@ -221,6 +221,10 @@ class MoveToInfo;
 
 class GameObject : public GObject {
   public:
+	/** creation order: stands for the object address where the original sorts by pointer */
+	uint32 _serial = ++_lastSerial;
+	static uint32 _lastSerial;
+
 	int16 _copyId;
 	int _objectFlags;
 	int16 _flags;
@@ -265,6 +269,8 @@ class GameObject : public GObject {
 	void setXmlData(const XmlNode &node) override;
 	/** CGameObject::GetXmlData (EF2E4): id, copy, flags */
 	void getXmlData(Common::String &text) override;
+	/** CVisibleObject::GetXmlData (126EC0) */
+	void getXmlDataVisible(Common::String &text);
 	/** CGameObject::Copy (F2694), slot 11 */
 	virtual GameObject *copy();
 	/** CGameObject::IsClassId (105844) */
@@ -340,6 +346,9 @@ public:
 
 	PictureObject(PictureObject *src);
 
+	/** CPictureObject::RemoveThis (119C24) */
+	void removeThis() override;
+
 	/** CPictureObject::Init (11A0E4) */
 	void init(const XmlNode &node) override;
 	/** CVisibleObject::SetXmlData (126B48) */
@@ -355,6 +364,8 @@ public:
 	bool isTextureLoaded() const;
 
 	Dims getFullSize() const { return _picture->getDimensions(); }
+	/** CPictureObject::GetFullSize (119BF0): scaled, zero without a texture */
+	Vector2 getFullSizeF() const;
 	void render(Common::Point scroll = Common::Point());
 	/** CVisibleObject::RenderAtPos (1270B8): unscaled is the scale 1, not the scale of the object */
 	void renderAtPos(int x, int y, bool unscaled = false);
