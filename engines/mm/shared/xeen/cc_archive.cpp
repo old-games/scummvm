@@ -33,6 +33,13 @@ uint16 BaseCCArchive::convertNameToId(const Common::Path &resourceName) {
 	if (resourceName.empty() || name.hasSuffix("."))
 		return 0xffff;
 
+	// CC archives are flat, so a path with directories can't be in one. Without this
+	// check only the 16-bit hash of the base name would be compared, so lookups like
+	// the sprite override check (gfx/<sprite>/imageNN.bmp) through SearchMan could
+	// match an unrelated member of intro.cc
+	if (!resourceName.getParent().empty())
+		return 0xffff;
+
 	name.toUppercase();
 
 	// Check if a resource number is being directly specified
