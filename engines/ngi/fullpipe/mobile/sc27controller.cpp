@@ -85,15 +85,11 @@ Sc27Controller::~Sc27Controller() {
 
 // CSc27Controller::CanSwipeMan (188148): not while the arcade runs
 bool Sc27Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::canSwipeMan(x, y);
 	return !_arcadeRunning;
 }
 
 // CSc27Controller::CanShowHelp (188152): not while the arcade runs
 bool Sc27Controller::canShowHelp() {
-	if (!controllerRunsSceneLogic())
-		return FPController::canShowHelp();
 	return !_arcadeRunning;
 }
 
@@ -214,11 +210,11 @@ bool Sc27Controller::testHit(int index) {
 	const bool hit = _hitZone->hit((int)_bets[index]._x, (int)_bets[index]._y);
 	AniObject *ani = _bets[index]._ani;
 	if (hit) {
-		if (ani->currStatics()->_staticsId == ST_BTA_NORM && !ani->currMovement()) {
+		if (ani->currStatics()->_id == ST_BTA_NORM && !ani->currMovement()) {
 			ani->setStatic(ST_BTA_HILITE, false);
 			g_ngi->arcadeInterface().incCounter();
 		}
-	} else if (ani->currStatics()->_staticsId == ST_BTA_HILITE && !ani->currMovement()) {
+	} else if (ani->currStatics()->_id == ST_BTA_HILITE && !ani->currMovement()) {
 		ani->setStatic(ST_BTA_NORM, false);
 		g_ngi->arcadeInterface().decCounter();
 	}
@@ -240,8 +236,6 @@ void Sc27Controller::doWipe() {
 
 // CSc27Controller::GetCursorTypeTop (188888): -1 unless a bet is under the cursor, none at the hero
 int Sc27Controller::getCursorTypeTop(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorTypeTop(x, y);
 	const bool noCursor = !g_ngi->_inputController->isObjectHit(ANI_BITA) || _nextBet != nullptr;
 	return -(int)noCursor;
 }
@@ -384,7 +378,7 @@ void Sc27Controller::doWinArcade() {
 // CSc27Controller::DoTakeBet (189200): MV_MAN27_THROWBET runs to the frame ManNextFunc stops at
 void Sc27Controller::doTakeBet(MessageQueue *queue) {
 	if (_startEvent) {
-		// CFPController::FlurryArcadeStart "ANI_BET": analytics, not ported
+		flurryArcadeStart("ANI_BET");
 	}
 	if (!_arcadeRunning)
 		g_ngi->_hintManager->showHint(_scene, 0, 0);
@@ -403,10 +397,6 @@ void Sc27Controller::doTakeBet(MessageQueue *queue) {
 
 // CSc27Controller::SkipArcade (1892DC): the arcade ends when no bet moves any more
 void Sc27Controller::skipArcade() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::skipArcade();
-		return;
-	}
 	g_ngi->arcadeInterface().scrollOut();
 	debugC(1, kDebugInfo, "INFO t %u SC27 skip, %d bets move", g_system->getMillis(), _movingBets);
 	if (_movingBets != 0) {
@@ -448,7 +438,7 @@ void Sc27Controller::prepareNextBet(int highlighted) {
 	PictureObject *pipe = _scene->findPictureObjectById(PIC_SC27_LTRUBA, 0);
 	pipe->_z = 987;
 
-	const uint rack = _batHandler->currStatics()->_staticsId - ST_BTH_5;
+	const uint rack = _batHandler->currStatics()->_id - ST_BTH_5;
 	if (rack <= 8 && kRackMovements[rack] != 0) {
 		const int movementId = kRackMovements[rack];
 		MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
@@ -495,7 +485,7 @@ void Sc27Controller::onStopAll() {
 		if (!_buttonPushed) {
 			int highlighted = 0;
 			for (uint i = 0; i < _bets.size(); ++i)
-				highlighted += _bets[i]._ani->currStatics()->_staticsId == ST_BTA_HILITE;
+				highlighted += _bets[i]._ani->currStatics()->_id == ST_BTA_HILITE;
 			if (highlighted >= _numBetsToWin) {
 				if (g_ngi->getState(sO_Driver) == sO_WithSteering) {
 					doWin();
@@ -539,7 +529,7 @@ void Sc27Controller::onBetClick(MessageQueue *queue) {
 		} else if (hero()->currMovement()) {
 			mirror = false;
 		} else {
-			mirror = hero()->currStatics()->_staticsId == ST_MAN_RIGHT;
+			mirror = hero()->currStatics()->_id == ST_MAN_RIGHT;
 			if (mirror) {
 				doTakeBet(queue);
 				return;
@@ -613,7 +603,7 @@ bool Sc27Controller::testFall(int index) {
 		return false;
 
 	AniObject *ani = _bets[index]._ani;
-	if (x - edge > 15.0 || ani->currStatics()->_staticsId == ST_BTA_FALL) {
+	if (x - edge > 15.0 || ani->currStatics()->_id == ST_BTA_FALL) {
 		ani->_z = 946;
 		_fallenBets.push_back(_bets[index]);
 		_bets.remove_at(index);
@@ -728,18 +718,14 @@ void Sc27Controller::readSettingsXml() {
 // CSc27Controller::OnShow (18A810): after CFPController::OnShow only the camera margins and offsets
 void Sc27Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->deactivateTask("GET_TO_CURLING_SC25");
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("GET_VENTIL_SC27");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_taskManager->deactivateTask("GET_TO_CURLING_SC25");
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("GET_VENTIL_SC27");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginX = 300;
 	_marginY = 200;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 
 	_shootParamMult = 2.5f;
@@ -802,10 +788,6 @@ void Sc27Controller::onShow() {
 
 // CSc27Controller::OnHide (18AB74)
 void Sc27Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	// CFPController::FlurryArcadeClean "ANI_BET" and the lose events: analytics, not ported
 	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)
 		g_ngi->arcadeInterface().scrollOut();
@@ -818,8 +800,6 @@ void Sc27Controller::onHide() {
 // CSc27Controller::OnKeyUp (18ADB8): keys W (win) and Q (skip), test builds
 void Sc27Controller::onKeyUp(uint32 key) {
 	FPController::onKeyUp(key);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (key == 87)
 		doWinArcade();
 	else if (key == 81)
@@ -828,8 +808,6 @@ void Sc27Controller::onKeyUp(uint32 key) {
 
 // CSc27Controller::GetCursorType (18ADDE): throw cursor while drawn back, else pointer on the hero
 int Sc27Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (_aiming)
 		return 114;
 	if (g_ngi->_inputController->isObjectHit(ANI_MAN) && _maxPhase)
@@ -839,17 +817,13 @@ int Sc27Controller::getCursorType(float x, float y) {
 
 // CSc27Controller::OnUpdate (18AE1C)
 void Sc27Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	if (_aiming)
 		updateDrag();
 	if (_wiping) {
 		doWipe();
 		if (!hero()->currMovement()) {
-			if (hero()->currStatics()->_staticsId == ST_MAN_RIGHT)
+			if (hero()->currStatics()->_id == ST_MAN_RIGHT)
 				hero()->startMovement(MV_MAN27_FLOW, 0, -1);
 		}
 	}
@@ -865,7 +839,7 @@ void Sc27Controller::onUpdate(uint32 elapsed) {
 // CSc27Controller::OnMouseLKeyDown (18AEB8): touching the drawn back hero starts the aiming
 bool Sc27Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 	const bool result = FPController::onMouseLKeyDown(id, x, y);
-	if (!result && controllerRunsSceneLogic() && _maxPhase) {
+	if (!result && _maxPhase) {
 		if (g_ngi->_inputController->isObjectHit(hero()))
 			startDrag(x, y);
 	}
@@ -875,7 +849,7 @@ bool Sc27Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 // CSc27Controller::OnMouseLKeyUp (18AEF4): the finger is up: the throw
 bool Sc27Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	const bool result = FPController::onMouseLKeyUp(id, x, y);
-	if (!result && controllerRunsSceneLogic() && _aiming)
+	if (!result && _aiming)
 		stopDrag();
 	return result;
 }
@@ -883,8 +857,6 @@ bool Sc27Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 // CSc27Controller::OnRender (18AF14): arcade interface and the throw arrow
 void Sc27Controller::onRender(Common::Point scroll) {
 	FPController::onRender(scroll);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)
 		g_ngi->arcadeInterface().render();
 	if (_powerArrow && _aiming && _manAnimating) {
@@ -896,10 +868,6 @@ void Sc27Controller::onRender(Common::Point scroll) {
 
 // CSc27Controller::OnMessage (18AF7C)
 void Sc27Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC27_STARTBET") {
 		if (_nextBet)
 			doShootBet(_nextBet);

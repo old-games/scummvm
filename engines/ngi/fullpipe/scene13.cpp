@@ -84,7 +84,6 @@ void scene13_initScene(Scene *sc) {
 
 void sceneHandler13_openBridge() {
 	Movement *mov = g_vars->scene13_bridge->currMovement();
-	g_ngi->setState(sO_Bridge, g_ngi->getStateValue(sO_Bridge, sO_IsFree));
 
 	if (mov && mov->_id == MV_BDG_CLOSE) {
 		int sz;
@@ -94,10 +93,13 @@ void sceneHandler13_openBridge() {
 		else
 			sz = mov->_phases.size();
 
+		int curFrame = mov->_curFrame;
+
 		g_vars->scene13_bridge->setStatic(ST_BDG_CLOSED);
 		g_vars->scene13_bridge->startMovement(MV_BDG_OPEN, 0, -1);
 
-		mov->setCurFrame(sz - mov->_curFrame);
+		if (g_vars->scene13_bridge->currMovement())
+			g_vars->scene13_bridge->currMovement()->setCurFrame(sz - curFrame);
 	} else {
 		g_vars->scene13_bridge->setStatic(ST_BDG_CLOSED);
 		g_vars->scene13_bridge->startMovement(MV_BDG_OPEN, 0, -1);
@@ -105,7 +107,7 @@ void sceneHandler13_openBridge() {
 }
 
 void sceneHandler13_testClose() {
-	int id = g_vars->scene13_handleL->currStatics()->_staticsId;
+	int id = g_vars->scene13_handleL->currStatics()->_id;
 
 	if (id == ST_HDLL_UP)
 		runQueue(QU_SC13_CLOSEFAIL, 1);
@@ -114,7 +116,7 @@ void sceneHandler13_testClose() {
 }
 
 void sceneHandler13_testOpen() {
-	switch (g_vars->scene13_handleR->currStatics()->_staticsId) {
+	switch (g_vars->scene13_handleR->currStatics()->_id) {
 	case ST_HDLR_DOWN:
 		runQueue(QU_SC13_OPENFAIL, 1);
 		break;
@@ -145,10 +147,13 @@ void sceneHandler13_closeBridge() {
 		else
 			sz = mov->_phases.size();
 
+		int curFrame = mov->_curFrame;
+
 		g_vars->scene13_bridge->setStatic(ST_BDG_OPEN2);
 		g_vars->scene13_bridge->startMovement(MV_BDG_CLOSE, 0, -1);
 
-		mov->setCurFrame(sz - mov->_curFrame);
+		if (g_vars->scene13_bridge->currMovement())
+			g_vars->scene13_bridge->currMovement()->setCurFrame(sz - curFrame);
 	} else {
 		g_vars->scene13_bridge->setStatic(ST_BDG_OPEN2);
 		g_vars->scene13_bridge->startMovement(MV_BDG_CLOSE, 0, -1);

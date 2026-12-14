@@ -108,7 +108,7 @@ void sceneHandler22_hideStool() {
 }
 
 void sceneHandler22_onHandleDown() {
-	if (g_vars->scene22_bag->currStatics()->_staticsId == ST_MSH_SIT) {
+	if (g_vars->scene22_bag->currStatics()->_id == ST_MSH_SIT) {
 		runQueue(QU_MSH_CRANEOUT, 1);
 		g_vars->scene22_interactionIsDisabled = false;
 	} else {
@@ -356,7 +356,7 @@ int sceneHandler22(Command *cmd) {
 				return 0;
 			}
 
-			if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_RIGHT && !g_ngi->_aniMan->currMovement()) {
+			if (g_ngi->_aniMan->currStatics()->_id == ST_MAN_RIGHT && !g_ngi->_aniMan->currMovement()) {
 				sceneHandler22_fromStool(cmd);
 
 				return 0;
@@ -381,12 +381,11 @@ int sceneHandler22(Command *cmd) {
 				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
 			g_ngi->sceneAutoScrolling();
-
-			g_ngi->_behaviorManager->update();
-
-			g_ngi->startSceneTrack();
 		}
 
+		g_ngi->_behaviorManager->update();
+
+		g_ngi->startSceneTrack();
 		break;
 
 	default:

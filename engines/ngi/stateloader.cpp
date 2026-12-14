@@ -59,7 +59,6 @@ static void deleteLoadedVars(GameVar *var) {
 }
 
 bool GameLoader::readSavegame(const char *fname) {
-	SaveHeader header;
 	Common::ScopedPtr<Common::InSaveFile> saveFile(g_system->getSavefileManager()->openForLoading(fname));
 
 	if (!saveFile) {
@@ -67,14 +66,20 @@ bool GameLoader::readSavegame(const char *fname) {
 		return false;
 	}
 
-	header.version = saveFile->readUint32LE();
-	saveFile->read(header.magic, 32);
-	header.updateCounter = saveFile->readUint32LE();
-	header.unkField = saveFile->readUint32LE();
-	header.encSize = saveFile->readUint32LE();
+	return readSavegame(*saveFile);
+}
+
+bool GameLoader::readSavegame(Common::SeekableReadStream &stream) {
+	SaveHeader header;
+
+	header.version = stream.readUint32LE();
+	stream.read(header.magic, 32);
+	header.updateCounter = stream.readUint32LE();
+	header.unkField = stream.readUint32LE();
+	header.encSize = stream.readUint32LE();
 
 	debugC(3, kDebugLoading, "version: %d magic: %s updateCounter: %d unkField: %d encSize: %d, pos: %d",
-			header.version, header.magic, header.updateCounter, header.unkField, header.encSize, (int)saveFile->pos());
+			header.version, header.magic, header.updateCounter, header.unkField, header.encSize, (int)stream.pos());
 
 	if (header.version != 48)
 		return false;
@@ -82,25 +87,25 @@ bool GameLoader::readSavegame(const char *fname) {
 	_updateCounter = header.updateCounter;
 
 	Common::Array<byte> data(header.encSize);
-	saveFile->read(data.data(), header.encSize);
+	stream.read(data.data(), header.encSize);
 
 	// the XML projects write no map table, but an extension block (see SaveExtension)
 	const bool xmlProject = g_ngi->usesXMLProject();
 	Common::Array<byte> map(800);
 	if (!xmlProject)
-		saveFile->read(map.data(), 800);
+		stream.read(map.data(), 800);
 
 	SaveExtension extension;
 	bool hasExtension = false;
 	{
 		// the footer is found by the pointer in the last four bytes
-		const uint32 extensionPos = saveFile->pos();
-		saveFile->seek(-4, SEEK_END);
-		const uint32 footerPos = saveFile->readUint32LE();
-		saveFile->seek(extensionPos, SEEK_SET);
+		const uint32 extensionPos = stream.pos();
+		stream.seek(-4, SEEK_END);
+		const uint32 footerPos = stream.readUint32LE();
+		stream.seek(extensionPos, SEEK_SET);
 		if (footerPos > extensionPos)
-			hasExtension = extension.read(*saveFile, footerPos - extensionPos);
-		saveFile->seek(extensionPos, SEEK_SET);
+			hasExtension = extension.read(stream, footerPos - extensionPos);
+		stream.seek(extensionPos, SEEK_SET);
 	}
 
 	// a save of another engine version is refused, the save names cannot clash
@@ -110,7 +115,7 @@ bool GameLoader::readSavegame(const char *fname) {
 	}
 
 	ExtendedSavegameHeader header2;
-	if (MetaEngine::readSavegameHeader(saveFile.get(), &header2)) {
+	if (MetaEngine::readSavegameHeader(&stream, &header2)) {
 		g_ngi->setTotalPlayTime(header2.playtime * 1000);
 	}
 
@@ -177,7 +182,7 @@ bool GameLoader::readSavegame(const char *fname) {
 
 	getGameLoaderInventory()->recalcItemPos();
 
-	PreloadItem preloadItem;
+	WinPreloadItem preloadItem;
 
 	v = _gameVar->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME");
 
@@ -198,7 +203,7 @@ bool GameLoader::readSavegame(const char *fname) {
 
 		clearGlobalMessageQueueList1();
 		// CSettings::Load: StopAllQueues of the scene of the stack
-		if (g_ngi->_gameVersion >= 201509 && g_ngi->_currentScene)
+		if (g_ngi->_gameVersion >= 201501 && g_ngi->_currentScene)
 			g_ngi->_currentScene->stopAllQueues();
 
 		if (g_ngi->_currentScene)
@@ -219,9 +224,11 @@ bool GameLoader::readSavegame(const char *fname) {
 			_preloadCallback(preloadItem, 100);
 
 		ex->postMessage();
+		return true;
 	}
 
-	return true;
+	// GameLoader_readSavegame (44AD10): a state without the SAVEGAME node does not change the scene
+	return false;
 }
 
 void GameLoader::addVar(GameVar *var, GameVar *subvar) {

@@ -91,8 +91,8 @@ enum CommandKind {
 
 /** Messages of kCmdMessage (_messageNum) that the engine handles itself, not the scene MSG_* ids */
 enum MessageKind {
-	kMsgAniMovementStarted = 23,  // posted by AniObject::startMovement / startSliding
-	kMsgAniMovementEnded = 24,    // posted by AniObject::stopMovement
+	kMsgAniMovementStarted = 23,  // Windows only: posted by AniObject::startMovement / startSliding
+	kMsgAniMovementEnded = 24,    // Windows only: posted by AniObject::stopMovement
 	kMsgSetAniCallback = 25,
 	kMsgClearPhaseMessage = 26,
 	kMsgSetAniZ = 28,
@@ -193,7 +193,7 @@ class Command : public Message {
 	void setObjectCopy(int copyId);
 	bool handleMessage();
 	/** CMessageQueue::Execute: the handlers get the command, a scene message goes to its controller
-	    by name (ExecuteCmdMsg); the queue polls it, the command is not deleted (>= 201509) */
+	    by name (ExecuteCmdMsg); the queue polls it, the command is not deleted (>= 201501) */
 	int dispatch();
 	void sendMessage();
 	void postMessage();
@@ -230,12 +230,11 @@ class ObjstateCommand : public Command {
 	ObjstateCommand *createClone() override;
 };
 
-class MessageQueue : public GObject {
+/** CMessageQueue: a CGameObject (class id 6); ids above 32767 exist (QU_SC16_GIRLDRINK) */
+class MessageQueue : public GameObject {
   public:
-	int _id;
-	int _flags;
-	Common::String _title;
-	int _queueId; // CGObject +12, ids above 32767 exist (QU_SC16_GIRLDRINK)
+	/** the number in the list of the running queues (Windows: compact() of the global list) */
+	int _listId;
 	/** key in the queue map of the scene (CScene +212): the queue id, or the counter of AddQueue */
 	uint _sceneKey = 0;
 	CObject *_field_14;
@@ -244,20 +243,16 @@ class MessageQueue : public GObject {
 	int _isFinished;
 	int _parId;
 	int _flag1;
-	/** CMessageQueue +20: the scene of the queue (null for Windows queues made without one) */
-	Scene *_scene = nullptr;
 	/** +68: the interaction of the queue (CScene::AddInteractionQueue), else null */
 	Interact *_interact = nullptr;
 	/** +60: CScene::DeleteObjAfter when the queue stops */
 	bool _deleteAfter = false;
 	/** +64: the interrupt state (CanInterrupt, SetIntState); -1 until the first Run of an XML queue */
 	int _interruptState = 0;
-	/** +52: 0 stopped, 1 running (in Next), 2 waiting for the command, 3 paused (>= 201509) */
+	/** +52: 0 stopped, 1 running (in Next), 2 waiting for the command, 3 paused (>= 201501) */
 	int _state = 0;
 	/** +56: the current command, -1 when not running; the commands stay in the queue */
 	int _curIndex = -1;
-	/** CGObject +4, XML "serializable", and CGameObject +36, XML "locale" */
-	bool _locale = false;
 
   private:
 	Common::List<Command *> _commands;
@@ -268,7 +263,7 @@ class MessageQueue : public GObject {
 	/** CMessageQueue::CMessageQueue(scene, deleteAfter, interruptState) (10C900) */
 	MessageQueue(Scene *scene, bool deleteAfter, int interruptState);
 	/** CMessageQueue::Init (10FFE0) */
-	void init(const XmlNode &node);
+	void init(const XmlNode &node) override;
 	/** CMessageQueue::CheckId (10C72A): a queue without an id takes this one */
 	void checkId(uint id);
 	MessageQueue(MessageQueue *src, int parId, int field_38);
@@ -278,8 +273,8 @@ class MessageQueue : public GObject {
 	/** Android model: the state +52 is not 0 */
 	bool isRunning() const { return _state != 0; }
 
-	int getFlags() { return _flags; }
-	void setFlags(int flags) { _flags = flags; }
+	int getFlags() { return _objectFlags; }
+	void setFlags(int flags) { _objectFlags = flags; }
 
 	uint getCount() { return _commands.size(); }
 
@@ -289,17 +284,18 @@ class MessageQueue : public GObject {
 	Command *getCommandByIndex(uint idx);
 	void removeCommand(uint idx, bool doFree);
 
+	/** the commands of mq go to the end; from 201501 they are copied and mq is deleted */
 	void mergeQueue(MessageQueue *mq);
 
 	void setObjectCopy(int key1, int key2);
 
-	/** `ani` will own `this` if `run` returns true; from _gameVersion >= 201509 the scene owns the
+	/** `ani` will own `this` if `run` returns true; from _gameVersion >= 201501 the scene owns the
 	    queue (Scene::runQueueObject) and polls it in CScene::Update */
 	bool run(AniObject *ani);
 	void update();
 	void next();
 
-	/** The Android queue (>= 201509): Run (10F6F4) starts at the first command, Next (10F690) runs
+	/** The Android queue (>= 201501): Run (10F6F4) starts at the first command, Next (10F690) runs
 	    them (Execute 10F59C) up to one that waits, Update (10FD44) polls it (UpdateCmd*) */
 	void run(int interruptState);
 	/** CMessageQueue::Next (10F690) */
@@ -450,7 +446,7 @@ int newQueueId();
 
 bool runQueue(int queueId, int flags);
 bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags, Scene *scene = nullptr);
-void postExCommand(int parentId, int keyCode, int x, int y, int f20, int f16);
+void postExCommand(int parentId, int keyCode, int x, int y, int f14, int f20);
 
 } // End of namespace NGI
 

@@ -58,8 +58,8 @@ void addAniCopy(Scene *scene, AniObject *ani) {
 	scene->addAni(ani, false);
 }
 
-// CScene::FindVisibleObjectAllCopy (1235B0): pictures, selections, animations with the id
-void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<GameObject *> &result) {
+// CScene::FindVisibleObjectAllCopy (1235B0): pictures, selections, animations, grids with the id
+void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<VisibleObject *> &result) {
 	for (PictureObject *picture : scene->_pictureObjects) {
 		if (picture->_id == objectId)
 			result.push_back(picture);
@@ -73,7 +73,11 @@ void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<GameObje
 			result.push_back(ani);
 	}
 	// the roaming map is walked last (the ones the scene owns are listed already)
-	for (GameObject *object : scene->_roamingObjects) {
+	for (GridObject *grid : scene->_gridObjects) {
+		if (grid->_id == objectId)
+			result.push_back(grid);
+	}
+	for (VisibleObject *object : scene->_roamingObjects) {
 		if (object->_id == objectId && Common::find(result.begin(), result.end(), object) == result.end())
 			result.push_back(object);
 	}
@@ -91,12 +95,9 @@ Movement *firstMovement(AniObject *ani) {
 
 // The command type of objhints.xml (CCommand +32) as our kind, -1 for none
 int commandKind(int androidType) {
+	// objhints.xml uses the types 5 and 14 only
 	const int kind = commandKindFromOriginal(androidType);
-	if (kind == kCmdNone) {
-		warnOnce("CObjHelperHint: the command type of objhints.xml has no kind in the engine");
-		return -1;
-	}
-	return kind;
+	return kind == kCmdNone ? -1 : kind;
 }
 
 } // End of anonymous namespace
@@ -185,8 +186,7 @@ ObjHelperManager::ObjHelperManager() {
 		_helperAni = common->findAniObjectById(ANI_OBJHELPER, 0);
 	_helperType = 0;
 	_sceneId = 0;
-	// +44: new CGuiText (CGuiText::CGuiText, 0x5C bytes)
-	warnOnce("CObjHelperManager::CObjHelperManager: the CGuiText of the count (+44) is not created (the GUI of the engine has no text that is made at run time)");
+	// +44: new CGuiText for the count, never drawn: ShowObjHelperCount has no caller
 }
 
 // CObjHelperManager::~CObjHelperManager (160FE4): the map is erased and the text is deleted
@@ -286,12 +286,10 @@ bool ObjHelperManager::isHitObjHelper(Scene *scene, float x, float y) const {
 
 // CObjHelperManager::ShowObjHelperCount (160CD8): no caller in the Android build
 void ObjHelperManager::showObjHelperCount() {
-	warnOnce("CObjHelperManager::ShowObjHelperCount: the CGuiText of the count is not ported");
 }
 
-// CObjHelperManager::UpdateObjHelperCount (160E04): CGuiText::SetText(count)
+// CObjHelperManager::UpdateObjHelperCount (160E04): SetText of a text that is never drawn
 void ObjHelperManager::updateObjHelperCount() {
-	warnOnce("CObjHelperManager::UpdateObjHelperCount: the CGuiText of the count is not ported");
 }
 
 // CObjHelperManager::ShowObjHelperActionMessage (160E50): caller CInventoryController::OnGuiEvent
@@ -347,10 +345,9 @@ ObjHelper *ObjHelperManager::findHelper(uint32 sceneId) {
 void ObjHelperManager::showObjHelper(Scene *scene) {
 	const uint32 random = random31();
 	ObjHelper *found = findHelper(_sceneId);
-	if (!found) {
-		warning("STUB/untested: CObjHelperManager::ShowObjHelper: no settings for the scene %u (not even the defaults)", _sceneId);
+	// crash guard: the original reads the entry unchecked (the caller found it)
+	if (!found)
 		return;
-	}
 	// the original copies the settings (10 words) into a local CObjHelper
 	ObjHelper helper = *found;
 	if (helper.needFallUp())
@@ -463,7 +460,7 @@ void ObjHelperHint::init(const char *path) {
 	for (uint i = 0; i < root.childCount(); i++) {
 		const Common::String name = root[i].name();
 		if (name == "OBJ") {
-			Item item;
+			ObjHelperHintItem item;
 			item.objectId = g_ngi->_gameProject->_objectIds.find(root[i].attrStr("id", ""));
 			item.command = root[i].attrInt("cmd", 14);
 			_items.push_back(item);
@@ -474,7 +471,7 @@ void ObjHelperHint::init(const char *path) {
 
 // CObjHelperHint::CheckHintable (1603D4)
 bool ObjHelperHint::checkHintable(Interact *interaction) {
-	for (const Item &item : _items) {
+	for (const ObjHelperHintItem &item : _items) {
 		if (interaction->_objectId == item.objectId) {
 			const int kind = commandKind(item.command);
 			if (interaction->_messageQueue && interaction->_messageQueue->isCommand(kind, false))
@@ -491,22 +488,21 @@ void ObjHelperHint::initAniObjs(Scene *scene) {
 	for (Interact *interaction : interactions) {
 		if (!checkHintable(interaction))
 			continue;
-		GameObject *object = interaction->getObject();
+		VisibleObject *object = interaction->getObject();
 		if (!object)
 			continue;
-		Common::Array<GameObject *> targets;
+		Common::Array<VisibleObject *> targets;
 		findVisibleObjectAllCopy(scene, object->_id, targets);
-		for (GameObject *target : targets) {
-			// ordered by object address; one already in the map keeps its glow (the original loses it)
+		for (VisibleObject *target : targets) {
+			// the original orders by object address (D890: creation number); one already in the map keeps its glow
 			uint pos = 0;
-			while (pos < _aniObjs.size() && reinterpret_cast<uintptr>(_aniObjs[pos].object) < reinterpret_cast<uintptr>(target))
+			while (pos < _aniObjs.size() && _aniObjs[pos].object->_serial < target->_serial)
 				pos++;
 			if (pos < _aniObjs.size() && _aniObjs[pos].object == target)
 				continue;
-			if (!_template) {
-				warning("STUB/untested: CObjHelperHint::InitAniObjs: ANI_REACT of SC_COMMON is not there");
+			// crash guard: the original reads the template unchecked
+			if (!_template)
 				return;
-			}
 			AniObject *ani = new AniObject(_template);
 			const Vector2 center = target->getCenterF();
 			ani->setCenterF(center.x, center.y);

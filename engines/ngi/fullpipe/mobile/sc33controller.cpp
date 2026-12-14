@@ -73,9 +73,9 @@ void Sc33Controller::turnVent(AniObject *vent) {
 				_scene->runQueueObject(_scene->findMessageQueue(QU_SC33_MUGFALL), _mug, 2);
 		}
 	}
-	if (vent->currStatics()->_staticsId == ST_VNT33_DOWN)
+	if (vent->currStatics()->_id == ST_VNT33_DOWN)
 		vent->startMovement(MV_VNT33_TURNR, 0, -1);
-	else if (vent->currStatics()->_staticsId == ST_VNT33_RIGHT)
+	else if (vent->currStatics()->_id == ST_VNT33_RIGHT)
 		vent->startMovement(MV_VNT33_TURND, 0, -1);
 	_ventOpen[vent->_copyId] = !_ventOpen[vent->_copyId];
 }
@@ -134,10 +134,10 @@ void Sc33Controller::onPour() {
 	builder.setMessageQueue(queue);
 	int movementId = MV_JTI33_FLOW;
 	if (_mug->_flags & 4) {
-		if (_mug->currStatics()->_staticsId == ST_MUG33_EMPTY) {
+		if (_mug->currStatics()->_id == ST_MUG33_EMPTY) {
 			if (!isState(sO_Mug, sO_In_33_OnTap) && !isState(sO_Mug, sO_In_33_OnFloor))
 				movementId = MV_JTI33_POUR;
-		} else if (_mug->currStatics()->_staticsId == ST_MUG33_FULL) {
+		} else if (_mug->currStatics()->_id == ST_MUG33_FULL) {
 			movementId = MV_JTI33_POURFULL;
 		}
 	}
@@ -152,26 +152,22 @@ void Sc33Controller::doTestMug(MessageQueue *queue) {
 // CSc33Controller::OnShow (191C94)
 void Sc33Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(9);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("GET_MUG_FULL_SC33");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-		HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
-		if (region) {
-			region->_top = -47.0f;
-			region->_bottom = 0.0f;
-		}
-		AniObject *tumba = _scene->findAniObjectById(ANI_SC33_TUMBA, 0);
-		tumba->setStatic(ST_SC33_TUMBA_STATE1, false);
-		tumba->setOldAniPos(289, 427, 40);
+	g_ngi->_help->setChapter(9);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("GET_MUG_FULL_SC33");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
+	if (region) {
+		region->_top = -47.0f;
+		region->_bottom = 0.0f;
 	}
+	AniObject *tumba = _scene->findAniObjectById(ANI_SC33_TUMBA, 0);
+	tumba->setStatic(ST_SC33_TUMBA_STATE1, false);
+	tumba->setOldAniPos(289, 427, 40);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_mug = _scene->findAniObjectById(ANI_MUG_33, 0);
 	_jettie = _scene->findAniObjectById(ANI_JETTIE_FLOW, 0);
@@ -210,10 +206,6 @@ void Sc33Controller::onShow() {
 
 // CSc33Controller::OnHide (192068)
 void Sc33Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	for (int i = 0; i != 9; i++) {
 		AniObject *vent = _scene->findAniObjectById(ANI_VENT_33, i);
 		if (vent && vent->currMovement())
@@ -224,9 +216,7 @@ void Sc33Controller::onHide() {
 
 // CSc33Controller::GetCursorType (1920A4)
 int Sc33Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (hit && ((uint16)hit->_id == ANI_VENT_33 || hit == _mug))
 		return 1;
 	return FPController::getCursorType(x, y);
@@ -234,10 +224,6 @@ int Sc33Controller::getCursorType(float x, float y) {
 
 // CSc33Controller::OnUpdate (1920E0)
 void Sc33Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	_kubikTimer += elapsed;
 	if (_kubikTimer > 36900)
@@ -246,10 +232,10 @@ void Sc33Controller::onUpdate(uint32 elapsed) {
 		testKubikVents();
 	if (_tryInteract) {
 		if (!hero()->getMessageQueue() && !hero()->currMovement() && !_jettie->getMessageQueue() && !_jettie->currMovement()) {
-			if (_mug->currStatics()->_staticsId == ST_MUG33_EMPTY) {
+			if (_mug->currStatics()->_id == ST_MUG33_EMPTY) {
 				Interact *interact = getGameLoaderInteractionController()->findInteractionByName("INT_362");
 				getGameLoaderInteractionController()->tryStartInteract(_scene, interact);
-			} else if (_mug->currStatics()->_staticsId == ST_MUG33_FULL) {
+			} else if (_mug->currStatics()->_id == ST_MUG33_FULL) {
 				Interact *interact = getGameLoaderInteractionController()->findInteractionByName("INT_222");
 				getGameLoaderInteractionController()->tryStartInteract(_scene, interact);
 			}
@@ -260,11 +246,9 @@ void Sc33Controller::onUpdate(uint32 elapsed) {
 
 // CSc33Controller::OnMouseLKeyUp (1921E8)
 bool Sc33Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 	const bool handled = FPController::onMouseLKeyUp(id, x, y);
 	if (!handled) {
-		GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+		VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 		if (hit) {
 			if ((uint16)hit->_id == ANI_VENT_33) {
 				onClickVent(static_cast<AniObject *>(hit));
@@ -285,10 +269,6 @@ bool Sc33Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc33Controller::OnMessage (1922CC)
 void Sc33Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC33_POUR") {
 		onPour();
 	} else if (message == "MSG_SC33_HANDLEDOWN") {

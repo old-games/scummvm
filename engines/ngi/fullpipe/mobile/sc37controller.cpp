@@ -41,7 +41,7 @@ namespace {
 bool ringClosed(const AniObject *ring) {
 	if (ring->currMovement())
 		return ring->getLastMovementId() == MV_RNG_CLOSE;
-	return ring->currStatics()->_staticsId == ST_RNG_CLOSED2;
+	return ring->currStatics()->_id == ST_RNG_CLOSED2;
 }
 
 } // End of anonymous namespace
@@ -111,15 +111,11 @@ void Sc37Controller::testGuards() {
 // CSc37Controller::OnShow (194DEC)
 void Sc37Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	for (int i = 0; i <= 12; i++) {
 		_scene->findAniObjectById(ANI_RING, i)->setStatic(ST_RNG_OPEN, false);
@@ -150,7 +146,7 @@ void Sc37Controller::onShow() {
 		const bool on = isState(sO_Guard_1, sO_On);
 		_plusMinus1->setStatic(on ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 		const int staticsId = on ? ST_RNG_OPEN : ST_RNG_CLOSED2;
-		if (ring->currStatics()->_staticsId != staticsId)
+		if (ring->currStatics()->_id != staticsId)
 			ring->moveToStaticChain(staticsId);
 	}
 	_plusMinus2 = _scene->findAniObjectById(ANI_PLUSMINUS, 5);
@@ -159,7 +155,7 @@ void Sc37Controller::onShow() {
 		const bool on = isState(sO_Guard_2, sO_On);
 		_plusMinus2->setStatic(on ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 		const int staticsId = on ? ST_RNG_OPEN : ST_RNG_CLOSED2;
-		if (ring->currStatics()->_staticsId != staticsId)
+		if (ring->currStatics()->_id != staticsId)
 			ring->moveToStaticChain(staticsId);
 	}
 	_plusMinus3 = _scene->findAniObjectById(ANI_PLUSMINUS, 6);
@@ -168,7 +164,7 @@ void Sc37Controller::onShow() {
 		const bool on = isState(sO_Guard_3, sO_On);
 		_plusMinus3->setStatic(on ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 		const int staticsId = on ? ST_RNG_OPEN : ST_RNG_CLOSED2;
-		if (ring->currStatics()->_staticsId != staticsId)
+		if (ring->currStatics()->_id != staticsId)
 			ring->moveToStaticChain(staticsId);
 	}
 	unlockCatalogItem("ANI_GUARD_37");
@@ -176,8 +172,6 @@ void Sc37Controller::onShow() {
 
 // CSc37Controller::GetCursorType (195428)
 int Sc37Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(PIC_SC37_MASK) && _ringsOpen)
 		return 3;
 	return FPController::getCursorType(x, y);
@@ -186,18 +180,12 @@ int Sc37Controller::getCursorType(float x, float y) {
 // CSc37Controller::OnUpdate (195488)
 void Sc37Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	testGuards();
 	_soundPending++;
 }
 
 // CSc37Controller::OnMessage (1954A0)
 void Sc37Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC37_PULL") {
 		static const char *const kStates[3] = { sO_Guard_1, sO_Guard_2, sO_Guard_3 };
 		AniObject *const plusMinus[3] = { _plusMinus1, _plusMinus2, _plusMinus3 };
@@ -236,10 +224,6 @@ void Sc37Controller::onMessage(const Common::String &message, const Common::Stri
 
 // CSc37Controller::UpdateScroll (1958E0): left of x 500 the camera is turned round and limited
 void Sc37Controller::updateScroll() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::updateScroll();
-		return;
-	}
 	if (!_follow)
 		return;
 	const Vector2 center = _follow->getCenterF();

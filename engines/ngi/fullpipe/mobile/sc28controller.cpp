@@ -216,7 +216,7 @@ void Sc28Controller::onClickLift(uint lift) {
 	}
 	const Vector2 center = hero()->getCenterF();
 	if (fabsf(x - center.x) > 20.0f || fabsf(y - hero()->getCenterF().y) > 20.0f ||
-			hero()->currMovement() || staticsId != hero()->currStatics()->_staticsId) {
+			hero()->currMovement() || staticsId != hero()->currStatics()->_id) {
 		if (!_scene->isQueueStarted(QU_SC28_WMN_START) && !_scene->isQueueStarted(QU_WMN_SHOWBEFORE) &&
 				!_scene->isQueueStarted(QU_SC28_ENTERWMN) && !_scene->isQueueStarted(QU_SC28_WORKINSIDE) &&
 				!_scene->isQueueStarted(QU_SC28_WMN_END) && !_scene->isQueueStarted(QU_SC28_LIFT1_END) &&
@@ -232,7 +232,7 @@ void Sc28Controller::onClickLift(uint lift) {
 	switch (lift) {
 	case 0: {
 		AniObject *door = _scene->findAniObjectById(ANI_LIFT_28, 0);
-		if (_timer == -1 && door->currStatics()->_staticsId == ST_LFT28_CLOSED && !door->currMovement())
+		if (_timer == -1 && door->currStatics()->_id == ST_LFT28_CLOSED && !door->currMovement())
 			doEnterLift0();
 		break;
 	}
@@ -284,24 +284,20 @@ void Sc28Controller::onSceneInit() {
 // CSc28Controller::OnShow (18C1A0)
 void Sc28Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(8);
-		g_ngi->_chapterManager->setActiveChapter(8);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-			g_ngi->_taskManager->activateTask("GET_POT_SC28");
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_8", true);
-		}
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-		_potion = _scene->findAniObjectById(ANI_INV_POT, 0);
-		_potionInteraction = getGameLoaderInteractionController()->findInteractionByName("INT_151_1");
-		_potionInteraction->_activity = 0.0f;
+	g_ngi->_help->setChapter(8);
+	g_ngi->_chapterManager->setActiveChapter(8);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+		g_ngi->_taskManager->activateTask("GET_POT_SC28");
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_8", true);
 	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	_potion = _scene->findAniObjectById(ANI_INV_POT, 0);
+	_potionInteraction = getGameLoaderInteractionController()->findInteractionByName("INT_151_1");
+	_potionInteraction->_activity = 0.0f;
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_flyPending = true;
 	_vtorpersLeft = true;
@@ -311,19 +307,15 @@ void Sc28Controller::onShow() {
 	_secondGroup = false;
 	_lift6Inside = false;
 	AniObject *door = _scene->findAniObjectById(ANI_LIFT_28, 0);
-	if (door->currStatics()->_staticsId == ST_LFT28_OPEN) {
+	if (door->currStatics()->_id == ST_LFT28_OPEN) {
 		door->moveToStaticChain(ST_LFT28_CLOSED);
 		_scene->findPictureObjectById(PIC_SC28_DARK0, 0)->_flags |= 4;
 	}
-	_flyPack->init(g_ngi->_stateManager->getRootData("SC_28"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_28"), _scene);
 }
 
 // CSc28Controller::OnHide (18C358)
 void Sc28Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	hideAction(_scene, ANI_BEARDED_CMN, 1);
 	hideAction(_scene, ANI_BIGHEAD, 0);
 	hideAction(_scene, ANI_TIOTIA, 0);
@@ -335,9 +327,7 @@ void Sc28Controller::onHide() {
 
 // CSc28Controller::GetCursorType (18C3B4)
 int Sc28Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (hit) {
 		const uint16 id = hit->_id;
 		if (id == ANI_LIFT || id == ANI_LIFT_28)
@@ -350,10 +340,6 @@ int Sc28Controller::getCursorType(float x, float y) {
 
 // CSc28Controller::OnUpdate (18C410)
 void Sc28Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	if (_timer != -1) {
 		_timer += elapsed;
@@ -401,8 +387,6 @@ void Sc28Controller::onUpdate(uint32 elapsed) {
 
 // CSc28Controller::OnMouseLKeyUp (18C540)
 bool Sc28Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 	if (_lift6Inside) {
 		if (!_scene->isQueueStarted(QU_SC28_LIFT6_END))
 			_scene->runQueueWithAni(QU_SC28_LIFT6_END, hero(), 2);
@@ -410,7 +394,7 @@ bool Sc28Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 		enableSound(SND_MUS_5, true);
 		_lift6Inside = false;
 	}
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (!hit)
 		return FPController::onMouseLKeyUp(id, x, y);
 	if ((uint16)hit->_id != ANI_LIFT && (uint16)hit->_id != ANI_LIFT_28)
@@ -422,10 +406,6 @@ bool Sc28Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc28Controller::OnMessage (18C5D4)
 void Sc28Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC28_ENDCABIN" || message == "MSG_SC28_ENDLIFT6" || message == "MSG_SC28_ENDLIFT1") {
 		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 		g_ngi->_aniHandler->detachAllObjects();

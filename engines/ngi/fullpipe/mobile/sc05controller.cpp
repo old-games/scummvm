@@ -81,7 +81,7 @@ void Sc05Controller::hideHandle() {
 void Sc05Controller::makeManFlight() {
 	g_ngi->_taskManager->deactivateTask("FIND_EXIT_SWING_SC11");
 	MessageQueue *queue;
-	if (_hatch->currStatics()->_staticsId == ST_BLK_OPEN) {
+	if (_hatch->currStatics()->_id == ST_BLK_OPEN) {
 		queue = copyQueue(_scene, QU_SC5_MANFLY);
 	} else {
 		if (!g_ngi->_taskManager->isTaskClosed("GET_VANTUZ_SC11"))
@@ -120,17 +120,17 @@ void Sc05Controller::doOtmFeedback() {
 	int movementId;
 	if (isState(sO_WeirdWacko, sO_InGlasses)) {
 		staticsId = ST_OTM_GLS_LEFT;
-		movementId = _handle->currStatics()->_staticsId == ST_HDL_DOWN ? MV_OTM_HANDLEUP : MV_OTM_HANDLEDOWN;
+		movementId = _handle->currStatics()->_id == ST_HDL_DOWN ? MV_OTM_HANDLEUP : MV_OTM_HANDLEDOWN;
 	} else if (isState(sO_WeirdWacko, sO_WithDrawer)) {
 		staticsId = ST_OTM_BOX_LEFT;
-		movementId = _handle->currStatics()->_staticsId == ST_HDL_DOWN ? MV_OTM_BOXHANDLEUP : MV_OTM_BOXHANDLEDOWN;
+		movementId = _handle->currStatics()->_id == ST_HDL_DOWN ? MV_OTM_BOXHANDLEUP : MV_OTM_BOXHANDLEDOWN;
 	} else {
 		return;
 	}
 	if (_wacko->currMovement())
 		_wacko->stopMovement();
 	MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
-	if (staticsId == _wacko->currStatics()->_staticsId) {
+	if (staticsId == _wacko->currStatics()->_id) {
 		queue->addCommandToEnd(movementCommand(_wacko->_id, movementId));
 	} else {
 		queue->addCommandToEnd(moveToStaticCommand(_wacko->_id, _wacko->_copyId, staticsId));
@@ -142,17 +142,13 @@ void Sc05Controller::doOtmFeedback() {
 // CSc05Controller::OnShow (16A29C)
 void Sc05Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("FIND_GLASS_SC5");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("FIND_GLASS_SC5");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_handle = _scene->findAniObjectById(ANI_HANDLE, 0);
 	_wacko = _scene->findAniObjectById(ANI_OTMOROZ, 0);
@@ -179,10 +175,6 @@ void Sc05Controller::onShow() {
 
 // CSc05Controller::OnHide (16A4A4)
 void Sc05Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	_wacko->stopMovementToPrev(false);
 	_handle->stopMovementToPrev(false);
 	_handle->_flags |= 4;
@@ -203,14 +195,14 @@ void Sc05Controller::onKeyUp(uint32 key) {
 
 // CSc05Controller::DoTestLuke (16A504): the hero leaves for the pipe; the frozen man goes with him
 void Sc05Controller::doTestLuke(MessageQueue *queue) {
-	if (_scene->findAniObjectById(ANI_BIGLUK, 0)->currStatics()->_staticsId == ST_BLK_CLOSED) {
+	if (_scene->findAniObjectById(ANI_BIGLUK, 0)->currStatics()->_id == ST_BLK_CLOSED) {
 		Command *command = setSceneCommand(SC_4, TrubaRight, "SC_4", "TrubaRight");
 		_scene->execCmd(command, 1);
 		delete command;
 		return;
 	}
 	if (_wacko->currMovement()) {
-		const int nextStatic = _wacko->currMovement()->_nextStatic->_staticsId;
+		const int nextStatic = _wacko->currMovement()->_nextStatic->_id;
 		_wacko->stopMovement();
 		_wacko->moveToStaticChain(nextStatic);
 	}
@@ -228,7 +220,7 @@ void Sc05Controller::doTestLuke(MessageQueue *queue) {
 		delete command;
 		return;
 	}
-	if (_wacko->currStatics()->_staticsId != staticsId) {
+	if (_wacko->currStatics()->_id != staticsId) {
 		_wacko->stopMovement();
 		_wacko->moveToStaticChain(staticsId);
 	}
@@ -240,10 +232,6 @@ void Sc05Controller::doTestLuke(MessageQueue *queue) {
 
 // CSc05Controller::OnMessage (16A8D0)
 void Sc05Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC5_HANDLEUP") {
 		_handle->moveToStaticChain(ST_HDL_UP);
 		closeLuke();
@@ -279,10 +267,6 @@ void Sc05Controller::onMessage(const Common::String &message, const Common::Stri
 
 // CSc05Controller::OnUpdate (16AB8C)
 void Sc05Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	if (_pushTime != 0) {
 		if (g_system->getMillis() - _pushTime > 62 &&

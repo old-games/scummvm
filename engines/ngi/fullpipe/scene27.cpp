@@ -200,7 +200,7 @@ void sceneHandler27_clickBat(Command *cmd) {
 #endif
 
 	if (ABS(bx - g_ngi->_aniMan->pivotX()) > 1 || ABS(by - g_ngi->_aniMan->pivotY()) > 1
-		|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_RIGHT) {
+		|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_id != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, bx, by, 1, ST_MAN_RIGHT);
 
 		if (mq) {
@@ -303,13 +303,12 @@ bool sceneHandler27_batFallLogic(uint batn) {
 	if (y >= bat->currX)
 		return false;
 
-	if (bat->currX - y > 15.0 || bat->ani->currStatics()->_staticsId == ST_BTA_FALL) {
+	if (bat->currX - y > 15.0 || bat->ani->currStatics()->_id == ST_BTA_FALL) {
 		bat->ani->_z = 2020;
 
 		g_vars->scene27_var07.push_back(bat);
 
-		if (batn != g_vars->scene27_bats.size() - 1)
-			g_vars->scene27_bats.remove_at(batn);
+		g_vars->scene27_bats.remove_at(batn);
 	} else if (!bat->ani->currMovement()) {
 		bat->ani->startMovement(MV_BTA_FALL, 0, -1);
 	}
@@ -337,8 +336,8 @@ void sceneHandler27_knockBats(int bat1n, int bat2n) {
 		double rndF = (double)g_ngi->_rnd.getRandomNumber(32767) * 0.03 / 32767.0 - 0.015
 			+ atan2(bat2->currY - bat1->currY, bat2->currX - bat1->currX);
 
-		double pow1x = cos(bat1->angle - rndF) * ((bat2->currX - bat1->currX) >= 0 ? bat1->power : -bat1->power);
-		double pow1y = sin(bat1->angle - rndF) * ((bat2->currY - bat1->currY) >= 0 ? bat1->power : -bat1->power);
+		double pow1x = cos(bat1->angle - rndF) * ((int)(bat2->currX - bat1->currX) >= 0 ? bat1->power : -bat1->power);
+		double pow1y = sin(bat1->angle - rndF) * ((int)(bat2->currY - bat1->currY) >= 0 ? bat1->power : -bat1->power);
 
 		debugC(3, kDebugSceneLogic, "scene27: knockBats: bat1 from: powerCos: %f powerSin: %f, power: %f, angle: %f",
 				bat1->powerCos, bat1->powerSin, bat1->power, bat1->angle);
@@ -350,8 +349,8 @@ void sceneHandler27_knockBats(int bat1n, int bat2n) {
 
 		double rndF2 = (double)g_ngi->_rnd.getRandomNumber(32767) * 0.03 / 32767.0 - 0.015
 								+ atan2(bat1->currY - bat2->currY, bat1->currX - bat2->currX);
-		double pow2x = cos(bat2->angle - rndF2) * ((bat1->currX - bat2->currX) >= 0 ? bat2->power : -bat2->power);
-		double pow2y = sin(bat2->angle - rndF2) * ((bat1->currY - bat2->currY) >= 0 ? bat2->power : -bat2->power);
+		double pow2x = cos(bat2->angle - rndF2) * ((int)(bat1->currX - bat2->currX) >= 0 ? bat2->power : -bat2->power);
+		double pow2y = sin(bat2->angle - rndF2) * ((int)(bat1->currY - bat2->currY) >= 0 ? bat2->power : -bat2->power);
 
 		debugC(3, kDebugSceneLogic, "scene27: knockBats: bat2 from: powerCos: %f powerSin: %f, power: %f, angle: %f",
 				bat2->powerCos, bat2->powerSin, bat2->power, bat2->angle);
@@ -406,12 +405,12 @@ void sceneHandler27_batSetColors(int batn) {
 	Bat *bat = g_vars->scene27_bats[batn];
 
 	if (g_vars->scene27_hitZone->hit((int)bat->currX, (int)bat->currY) ) {
-		if (bat->ani->currStatics()->_staticsId == ST_BTA_NORM) {
+		if (bat->ani->currStatics()->_id == ST_BTA_NORM) {
 			if (!bat->ani->currMovement())
 				bat->ani->setCurStatics(bat->ani->getStatic(ST_BTA_HILITE));
 		}
 	} else {
-		if (bat->ani->currStatics()->_staticsId == ST_BTA_HILITE) {
+		if (bat->ani->currStatics()->_id == ST_BTA_HILITE) {
 			if (!bat->ani->currMovement())
 				bat->ani->setCurStatics(bat->ani->getStatic(ST_BTA_NORM));
 		}
@@ -453,7 +452,7 @@ void sceneHandler27_batLogic() {
 
 		int mv;
 
-		switch (g_vars->scene27_batHandler->currStatics()->_staticsId) {
+		switch (g_vars->scene27_batHandler->currStatics()->_id) {
 		case ST_BTH_5:
 			mv = MV_BTH_5_4;
 			break;
@@ -508,7 +507,7 @@ void sceneHandler27_calcWinArcade() {
 		int numHilite = 0;
 
 		for (uint i = 0; i < g_vars->scene27_bats.size(); i++) {
-			if (g_vars->scene27_bats[i]->ani->currStatics()->_staticsId == ST_BTA_HILITE)
+			if (g_vars->scene27_bats[i]->ani->currStatics()->_id == ST_BTA_HILITE)
 				numHilite++;
 		}
 
@@ -684,7 +683,7 @@ int sceneHandler27(Command *cmd) {
 		if (g_vars->scene27_wipeIsNeeded) {
 			sceneHandler27_wipeDo();
 
-			if (!g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_RIGHT)
+			if (!g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_id == ST_MAN_RIGHT)
 				g_ngi->_aniMan->startMovement(MV_MAN27_FLOW, 0, -1);
 		}
 

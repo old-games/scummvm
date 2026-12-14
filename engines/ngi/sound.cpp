@@ -337,7 +337,7 @@ void Sound::updateVolume() {
 
 void Sound::setPanAndVolumeByStaticAni() {
 	// the 2015 build does not pan by the position of the animation
-	if (!_objectId || g_ngi->_gameVersion >= 201509)
+	if (!_objectId || g_ngi->_gameVersion >= 201501)
 		return;
 
 	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(_objectId);
@@ -450,7 +450,7 @@ void Sound::attenuateByFlag(int flags) {
 
 // CSound::Play (125338)
 void Sound::play(int loop, int creator, float volume, float pan, int sceneId) {
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		playWave(loop, sceneId);
 		return;
 	}
@@ -513,6 +513,25 @@ void Sound::playWave(int loop, int sceneId) {
 	}
 	Audio::AudioStream *audioStream = new Audio::LoopingAudioStream(stream, (loop == 1) ? 0 : 1);
 
+	// Sound_play (4381F0): a sound that still plays starts again on a duplicate, up to 7 at once
+	if (g_ngi->_gameVersion < 200408 && isPlaying()) {
+		for (int i = (int)_sources.size() - 1; i >= 0; i--) {
+			if (!g_ngi->_mixer->isSoundHandleActive(_sources[i]))
+				_sources.remove_at(i);
+		}
+
+		if (_sources.size() >= 6) {
+			delete audioStream;
+			return;
+		}
+
+		Audio::SoundHandle duplicate;
+		g_ngi->_mixer->playStream(Audio::Mixer::kSFXSoundType, &duplicate, audioStream);
+		g_ngi->_mixer->setChannelVolume(duplicate, g_ngi->_mixer->getChannelVolume(*_handle));
+		_sources.push_back(duplicate);
+		return;
+	}
+
 	g_ngi->_mixer->stopHandle(*_handle);
 	g_ngi->_mixer->playStream(Audio::Mixer::kSFXSoundType, _handle, audioStream);
 	_looped = loop != 0;
@@ -558,7 +577,7 @@ bool Sound::isPaused(int sceneId) const {
 
 // CSound::Pause (124C30), CSound::Resume (124D10)
 void Sound::pause(bool paused) {
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		g_ngi->_mixer->pauseHandle(*_handle, paused);
 		return;
 	}
@@ -600,7 +619,7 @@ void Sound::stop() {
 	for (const Audio::SoundHandle &handle : _sources)
 		g_ngi->_mixer->stopHandle(handle);
 	_sources.clear();
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		unloadSample();
 		_hasSource = false;
 		_sceneId = 0;
@@ -786,6 +805,23 @@ Sound *NGIEngine::findSound(int id) const {
 }
 
 void NGIEngine::playSound(int id, int flag, int creator, float volume, float pan) {
+	// playSound (405210): every current sound list that holds the id plays it
+	if (_gameVersion < 200408) {
+		bool found = false;
+
+		for (int i = 0; i < _currSoundListCount; i++) {
+			Sound *snd = _currSoundList1[i]->getSound(id);
+			if (snd) {
+				snd->play(flag, creator, volume, pan);
+				found = true;
+			}
+		}
+
+		if (!found)
+			warning("playSound: Can't find sound with ID %d", id);
+		return;
+	}
+
 	Sound *sound = findSound(id);
 	if (!sound) {
 		warning("playSound: Can't find sound with ID %d", id);
@@ -816,7 +852,7 @@ void NGIEngine::setMusicSetting(int volume) {
 void NGIEngine::syncSoundSettings() {
 	Engine::syncSoundSettings();
 
-	if (_gameVersion >= 201509) {
+	if (_gameVersion >= 201501) {
 		// the gain of every sound carries the volume (CSound::Attenuate), the mixer takes it at full
 		_mixer->setVolumeForSoundType(Audio::Mixer::kSFXSoundType, Audio::Mixer::kMaxMixerVolume);
 		_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, Audio::Mixer::kMaxMixerVolume);
@@ -892,7 +928,7 @@ void global_messageHandler_handleSound(Command *cmd) {
 		return;
 
 	if (cmd->_z & 1) {
-		if (g_ngi->_gameVersion >= 201509) {
+		if (g_ngi->_gameVersion >= 201501) {
 			snd->play(cmd->_param);
 			return;
 		}

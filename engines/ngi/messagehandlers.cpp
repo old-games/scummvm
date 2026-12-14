@@ -121,7 +121,9 @@ int global_messageHandler1(Command *cmd) {
 				break;
 			}
 		}
-	} else if (cmd->_cmd == kCmdMessage) {
+	}
+
+	if (cmd->_cmd == kCmdMessage) {
 		switch (cmd->_messageNum) {
 		case MSG_MANSHADOWSON:
 			g_ngi->_aniMan->_shadowsOn = 1;
@@ -154,8 +156,6 @@ int global_messageHandler1(Command *cmd) {
 			}
 			break;
 		case kMsgKeyDown: // keydown
-			g_ngi->defHandleKeyDown(cmd->_param);
-
 			switch (cmd->_param) {
 			case kActionPause: 
 				if (g_ngi->_currentScene) {
@@ -202,6 +202,7 @@ int global_messageHandler1(Command *cmd) {
 				}
 				break;
 			default:
+				g_ngi->defHandleKeyDown(cmd->_param);
 				break;
 			}
 			break;
@@ -215,7 +216,7 @@ int global_messageHandler1(Command *cmd) {
 				g_ngi->_cursorId = PIC_CSR_ITN;
 				if (!g_ngi->_currSelectedInventoryItemId && !g_ngi->_aniMan->currMovement() &&
 					!(g_ngi->_aniMan->_flags & 0x100) && g_ngi->_aniMan->isIdle()) {
-					int st = g_ngi->_aniMan->currStatics()->_staticsId;
+					int st = g_ngi->_aniMan->currStatics()->_id;
 					Command *newex = nullptr;
 
 					if (st == ST_MAN_RIGHT) {
@@ -285,8 +286,7 @@ int global_messageHandler2(Command *cmd) {
 
 	switch (cmd->_messageNum) {
 	case 0x44c8:
-		error("0x44c8");
-		// Unk3_sub_4477A0(&unk3, _parentId, _z != 0);
+		// Unk3_sub_4477A0 (4477A0) of 1.1.15 does nothing, the table is never filled
 		break;
 
 	case kMsgSetAniZ:
@@ -491,7 +491,7 @@ int global_messageHandler3(Command *cmd) {
 		return 1;
 	case kCmdObjectInteraction:
 		if (g_ngi->_currentScene) {
-			GameObject *obj;
+			VisibleObject *obj;
 			if (cmd->_z)
 				obj = g_ngi->_currentScene->findAniObjectByCopy(cmd->_x, cmd->_y);
 			else
@@ -643,7 +643,7 @@ int global_messageHandler4(Command *cmd) {
 		if (!mq2 || !mq2->getCommandByIndex(0) || !mq)
 			break;
 
-		mq2->_parId = mq->_id;
+		mq2->_parId = mq->_listId;
 		mq2->_flag1 = (cmd->_wait == 0);
 		break;
 	}
@@ -796,12 +796,13 @@ int MovGraph::messageHandler(Command *cmd) {
 		MovGraphNode *node = link->_graphSrc;
 
 		double sq = (ani->pivotY() - node->_y) * (ani->pivotY() - node->_y) + (ani->pivotX() - node->_x) * (ani->pivotX() - node->_x);
-		int off = (static_cast<int>(node->_z) >> 16) & 0xFF;
-		double off2 = ((static_cast<int>(link->_graphDst->_z) >> 8) & 0xff) - off;
+		// MovGraph_messageHandler (458E00): the byte 2 of the first int of the node (field_14)
+		int off = (static_cast<int>(node->_flags) >> 16) & 0xFF;
+		double off2 = ((static_cast<int>(link->_graphDst->_flags) >> 16) & 0xff) - off;
 
-		top = off + (int)(sqrt(sq) * off2 / link->_length);
+		top = (off + (int)(sqrt(sq) * off2 / link->_length)) & 0xFF;
 	} else {
-		top = (static_cast<int>(gr->findNearestNode(ani->pivotX(), ani->pivotY())->_z) >> 8) & 0xff;
+		top = (static_cast<int>(gr->findNearestNode(ani->pivotX(), ani->pivotY())->_flags) >> 16) & 0xff;
 	}
 
 	if (ani->currMovement()) {

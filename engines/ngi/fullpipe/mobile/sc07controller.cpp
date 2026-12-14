@@ -88,17 +88,13 @@ void Sc07Controller::doCloseLuke() {
 // CSc07Controller::OnShow (16E458)
 void Sc07Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("GET_HANDLE_SC7");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("GET_HANDLE_SC7");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_hatchQueue = nullptr;
 	_luke = _scene->findAniObjectById(ANI_LUKE, 0);
@@ -122,10 +118,6 @@ int Sc07Controller::getCursorType(float x, float y) {
 
 // CSc07Controller::OnMessage (16E66C)
 void Sc07Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC7_SHOWBOX") {
 		doShowBox();
 	} else if (message == "MSG_SC7_HIDEBOX") {
@@ -137,7 +129,7 @@ void Sc07Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC7_CLOSELUKE") {
 		doCloseLuke();
 	} else if (message == "MSG_SC7_PULL") {
-		_plusMinus->setStatic(_plusMinus->currStatics()->_staticsId == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
+		_plusMinus->setStatic(_plusMinus->currStatics()->_id == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 	} else if (message == "MSG_SET_ACHIEVEMENT_ACTIVITY") {
 		AchievementsManager *achievements = g_ngi->_achievementsManager.get();
 		if (achievements->isActivatingItem("ACHIEVEMENT_GUARD_2", "guard11")) {

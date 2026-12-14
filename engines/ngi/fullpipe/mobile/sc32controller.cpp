@@ -52,7 +52,7 @@ Sc32Controller::Sc32Controller(int sceneId) : FPController(sceneId) {
 Sc32Controller::~Sc32Controller() {
 }
 
-// CSc32Controller::CleanXml (1903E8); SetXmlData, GetXmlData and GetSavePath are not ported
+// CSc32Controller::CleanXml (1903E8)
 void Sc32Controller::cleanXml() {
 	_sitting = false;
 	_onLadder = false;
@@ -74,7 +74,7 @@ bool Sc32Controller::canSwipeMan(float x, float y) {
 bool Sc32Controller::isCactusEnabled() const {
 	if (_cactusStarted)
 		return false;
-	return !_cactus->currMovement() && _cactus->currStatics()->_staticsId == ST_CTS_EMPTY && _cactusCounter <= 0x801;
+	return !_cactus->currMovement() && _cactus->currStatics()->_id == ST_CTS_EMPTY && _cactusCounter <= 0x801;
 }
 
 // CSc32Controller::OnSpin (190750): the spin repeats while the cactus is not grown
@@ -86,7 +86,7 @@ void Sc32Controller::onSpin(MessageQueue *queue) {
 			queue->removeCommand(queue->getCurCommandNum() + 1, true);
 	}
 	Command *next = queue->getCommandByIndex(queue->getCurCommandNum() + 1);
-	const bool growing = _cactus->currMovement() ? _cactus->currMovement()->_id == MV_CTS_DEFAULT : _cactus->currStatics()->_staticsId == ST_CTS_GROWUP;
+	const bool growing = _cactus->currMovement() ? _cactus->currMovement()->_id == MV_CTS_DEFAULT : _cactus->currStatics()->_id == ST_CTS_GROWUP;
 	if (_cactus->currMovement() && !growing)
 		return;
 	if (growing) {
@@ -100,7 +100,7 @@ void Sc32Controller::onSpin(MessageQueue *queue) {
 			g_ngi->_taskManager->activateTask("USE_CACTUS_SC32");
 		else
 			g_ngi->_taskManager->activateTask("GET_MUG_FULL_SC33");
-	} else if (_cactus->currStatics()->_staticsId == ST_CTS_EMPTY && _cactusCounter < 0) {
+	} else if (_cactus->currStatics()->_id == ST_CTS_EMPTY && _cactusCounter < 0) {
 		for (int i = 0; i < 2; i++)
 			queue->addCommand(queue->getCurCommandNum() + 1, new Command(next));
 		_scene->runQueue(QU_KDK_DRIZZLE, 4);
@@ -174,7 +174,7 @@ void Sc32Controller::doShowHandle() {
 
 // CSc32Controller::DoStartCactus (190C68)
 void Sc32Controller::doStartCactus() {
-	if (hero()->currStatics()->_staticsId != ST_MAN32_SIT || !_sitting) {
+	if (hero()->currStatics()->_id != ST_MAN32_SIT || !_sitting) {
 		g_ngi->_taskManager->activateTask("USE_DEVICE_SC32");
 		if (!_scene->runQueue(QU_CTS_GROW, 2))
 			warning("sc32::DoStartCactus: m_scene->RunQueue() returned false!");
@@ -205,7 +205,7 @@ bool Sc32Controller::onTryStandup() {
 }
 
 // CSc32Controller::TryLeaveLadder (190EB0)
-void Sc32Controller::tryLeaveLadder(float x, float y, GameObject *hit) {
+void Sc32Controller::tryLeaveLadder(float x, float y, VisibleObject *hit) {
 	MessageQueue *queue = copyQueue(_scene, QU_SC32_FROMLADDER);
 	queue->setIntState(2);
 	if (hit && hit->_id != PIC_SC32_LADDER)
@@ -224,18 +224,14 @@ void Sc32Controller::onSceneInit() {
 // CSc32Controller::OnShow (190F78)
 void Sc32Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-		if (_scene->_currentEntranceId != 0)
-			g_ngi->_exitManager->setExitAngle(PIC_SC32_LADDER, 0.0f);
-		g_ngi->_help->setChapter(9);
-	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	if (_scene->_currentEntranceId != 0)
+		g_ngi->_exitManager->setExitAngle(PIC_SC32_LADDER, 0.0f);
+	g_ngi->_help->setChapter(9);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	if (_sitting || _cactusStarted) {
 		hero()->setStatic(ST_MAN_RIGHT, true);
@@ -278,8 +274,6 @@ void Sc32Controller::onShow() {
 int Sc32Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	CursorController *cursor = g_ngi->_inputController;
 	if (cursor->isObjectHit(PIC_SC32_LADDER))
 		return _onLadder ? 2 : 4;
@@ -296,7 +290,7 @@ int Sc32Controller::getCursorType(float x, float y) {
 		if (movementId == MV_MAN32_POUR || movementId == MV_MAN32_SPIN)
 			return 119;
 	}
-	GameObject *hit = cursor->getInteractHitObject();
+	VisibleObject *hit = cursor->getInteractHitObject();
 	if (hit && (uint16)hit->_id == ANI_INV_HANDLE)
 		return 1;
 	return FPController::getCursorType(x, y);
@@ -305,8 +299,6 @@ int Sc32Controller::getCursorType(float x, float y) {
 // CSc32Controller::OnUpdate (19144C)
 void Sc32Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	_timer += elapsed;
 	if (_timer > 36900)
 		tryKubik();
@@ -330,35 +322,29 @@ bool Sc32Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 bool Sc32Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (FPController::onMouseLKeyUp(id, x, y))
 		return true;
-	if (controllerRunsSceneLogic()) {
-		bool result = false;
-		GameObject *hit = g_ngi->_inputController->getInteractHitObject();
-		if (_onLadder && !hero()->currMovement() && !hero()->_queue)
-			tryLeaveLadder(x, y, hit);
-		if (_sitting && !hero()->currMovement() && !_cactusStarted)
-			result = onTryStandup();
-		if (_cactusStarted && !_sitting && hit) {
-			if (hit->_id == ANI_LIFTBUTTON) {
-				if (MessageQueue *queue = _scene->findMessageQueue(QU_CTS_GROW))
-					queue->stop(false);
-				result = g_ngi->lift().onButtonUp(x, y);
-			} else if (hit->_id == PIC_SC32_RTRUBA) {
-				if (MessageQueue *queue = _scene->findMessageQueue(QU_CTS_GROW))
-					queue->stop(false);
-			}
+	bool result = false;
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
+	if (_onLadder && !hero()->currMovement() && !hero()->_queue)
+		tryLeaveLadder(x, y, hit);
+	if (_sitting && !hero()->currMovement() && !_cactusStarted)
+		result = onTryStandup();
+	if (_cactusStarted && !_sitting && hit) {
+		if (hit->_id == ANI_LIFTBUTTON) {
+			if (MessageQueue *queue = _scene->findMessageQueue(QU_CTS_GROW))
+				queue->stop(false);
+			result = g_ngi->lift().onButtonUp(x, y);
+		} else if (hit->_id == PIC_SC32_RTRUBA) {
+			if (MessageQueue *queue = _scene->findMessageQueue(QU_CTS_GROW))
+				queue->stop(false);
 		}
-		if (result)
-			return true;
 	}
+	if (result)
+		return true;
 	return g_ngi->lift().onButtonUp(x, y);
 }
 
 // CSc32Controller::OnMessage (1915CC)
 void Sc32Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC32_TRYSIT") {
 		onTrySit(queue);
 	} else if (message == "MSG_SC6_INSTHANDLE") {

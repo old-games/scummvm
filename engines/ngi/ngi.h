@@ -114,7 +114,7 @@ class ChapterManager;
 class StateManager;
 class Notebook;
 class GameProject;
-class GameObject;
+class VisibleObject;
 class GlobalMessageQueueList;
 struct MessageHandler;
 class MessageQueue;
@@ -124,7 +124,7 @@ class PictureObject;
 class SceneTag;
 class SplashScreen;
 class WaitScreen;
-struct PreloadItem;
+struct WinPreloadItem;
 class Scene;
 class Sound;
 class SoundList;
@@ -365,14 +365,12 @@ public:
 	Common::ScopedPtr<MessageQueueBuilder> _messageQueueBuilder;
 	Common::ScopedPtr<Debugger> _debugger;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
-	/** CSingleton<CStateManager>: objstates.xml (201509 and later), null in older builds */
+	/** CSingleton<CStateManager>: objstates.xml (201501 and later), null in older builds */
 	Common::ScopedPtr<StateManager> _stateManager;
 	/** CSingleton<CAchievementsManager>: the achievements and their banners (achievements.xml) */
 	Common::ScopedPtr<AchievementsManager> _achievementsManager;
 	/** CSingleton<CCatalogManager>: the characters of catalog.xml (Android) */
 	Common::ScopedPtr<CatalogManager> _catalogManager;
-	/** CNotebookController, owned by its scene (SC_NOTEBOOK) */
-	Notebook *_notebook = nullptr;
 	/** CGame +112, made when first asked for (Android) */
 	Common::ScopedPtr<Settings> _settings;
 	Settings &settings();
@@ -391,7 +389,7 @@ public:
 	void deleteModalObject();
 
 	void initMap();
-	void updateMap(PreloadItem *pre);
+	void updateMap(WinPreloadItem *pre);
 	void updateMapPiece(int mapId, int update);
 	void drawFrame(byte brightness);
 	/** CGame::Render (FC56C) */
@@ -401,6 +399,10 @@ public:
 
 	void freeGameLoader();
 	void cleanup();
+	/** CGame::OnHide (FC16C): the scenes of the stack are hidden and the stack is emptied */
+	void onHide();
+	/** CGame::Destroy (FD124): the exit of the 2015 game */
+	void destroyGame();
 
 	bool _gameContinue;
 	bool _needRestart;
@@ -459,7 +461,7 @@ public:
 	int _minCursorId;
 	int _maxCursorId;
 	Common::Array<int> _objectIdCursors;
-	GameObject *_objectAtCursor;
+	VisibleObject *_objectAtCursor;
 	int _objectIdAtCursor;
 
 	void setCursor(int id);
@@ -502,9 +504,10 @@ public:
 	/** CGame::AddSceneInLoadList (FC25C) and AddScenesInLoadList (FC2F8) */
 	void addSceneInLoadList(Scene *scene);
 	void addScenesInLoadList();
-	/** CGame::GetSavePath (FCC8C) and GetXmlData (FC314) */
+	/** CGame::GetSavePath (FCC8C), GetXmlData (FC314), SetXmlData (FC400) */
 	Common::String getSavePath(bool temp) override;
 	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
 	/** The event handling of the current scene: its controller, then its GUI */
 	bool handleSceneEvent(const Common::Event &event, GuiManager *manager);
 	/** CGame::OnMouse*: the mouse event goes to the inventory scene */
@@ -559,7 +562,6 @@ public:
 	int lift_getButtonIdH(int objid);
 	int lift_getButtonIdN(int objid);
 	void lift_setButton(const char *name, int state);
-	void lift_resetButtons();
 	/** Android: opens the panel with the buttons of the lift of the scene (CLift::SwitchToBigView) */
 	/** CSingleton<CLift>::GetInst (Android; the Windows game has the lift_ functions) */
 	class Lift &lift();
@@ -599,7 +601,7 @@ public:
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave = false) override;
 	Common::String getSaveStateName(int slot) const override;
 
-	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return !usesXMLProject() || _gameVersion >= 201509; }
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return !usesXMLProject() || _gameVersion >= 201501; }
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 
 	// the extension block of a savegame of an XML project (fullpipe/mobile/savesections.cpp)
@@ -607,8 +609,12 @@ public:
 	void syncSaveSection(uint32 tag, Common::Serializer &serializer);
 	// CSettings::Load (19F210); false when the save has no scene to enter
 	bool readSaveSections(const SaveExtension *extension, GameVar *objectStates);
-	/** CGame::SaveXml (FCEB0): the autosave of the ScummVM stands in for the files (D60) */
+	/** CGame::SaveXml (FCEB0), then the autosave of the ScummVM that carries the files (D60) */
 	void saveXml(bool temp) override;
+	/** The files of the Player folder are the sections SCNE of a save */
+	void saveGameXml(bool temp);
+	void writeSaveFiles(SaveExtension &extension);
+	void readSaveFiles(const SaveExtension *extension);
 	/** CGame::LoadXml (FCDD8) */
 	void loadXml(bool temp) override;
 	/** CGame::CleanXml (FCF9E) */
@@ -616,6 +622,7 @@ public:
 	void cleanXml(bool settings);
 	/** the engine asked to quit or to return to the launcher: the autosave of the period (not at 0) */
 	void autosaveOnQuit();
+	bool _savingXml = false; // CGame::SaveXml is running: the autosave inside it finds the files written
 	bool hasFeature(EngineFeature f) const override;
 
 };

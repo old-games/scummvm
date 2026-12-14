@@ -41,7 +41,7 @@ void NGIEngine::loadTexts() {
 
 // CTextContainer::GetText (125834)
 Common::String NGIEngine::getText(const Common::String &id) {
-	loadTexts(); // loaded by CGame::Create from 201509 on, else at first use
+	loadTexts(); // loaded by CGame::Create from 201501 on, else at first use
 	return _textContainer->getText(id);
 }
 
@@ -58,7 +58,7 @@ BitmapFont *NGIEngine::getFont(const Common::String &name) {
 		font->create(Common::Path(Common::String("data/res_") + getResourceLocale()).join("Fonts").join(name));
 		_fonts[name] = font;
 		_fontList.push_back(font.get()); // CFontController::AddFont (FB6E4)
-		if (_gameVersion < 201509) // no CPreloadManager::LoadFonts there
+		if (_gameVersion < 201501) // no CPreloadManager::LoadFonts there
 			font->loadPages();
 	}
 	return _fonts[name].get();
@@ -484,7 +484,10 @@ Vector2 BitmapFont::getWrappedTextSize(const Common::String &text, float width, 
 
 // CFont::PrintRotate (FA358), PrintCharRotate (F9880), CRender::DrawFontQuadRotate (11E16C):
 // glyph quad corners turned about the text start (CalcRotatePoints), plain 2D rotation + pivot
-void BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle) const {
+Vector2 BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle, const XmlColor &color, float z) const {
+	// no colour, no stroke line: no data has a text colour, CFont +100 is never set
+	(void)color;
+	(void)z;
 	const float cosine = cosf(angle);
 	const float sine = sinf(angle);
 	const Common::Point wide = &target == &g_ngi->_backgroundSurface ? Common::Point(g_ngi->_wideOfs, 0) : Common::Point();
@@ -558,6 +561,10 @@ void BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::Str
 		}
 		advance += getCharAdvance((byte)text[i]) + kerning;
 	}
+	Vector2 size;
+	size.x = advance;
+	size.y = 0;
+	return size;
 }
 
 // CFont::Print (F9E40): the line without alignment, every character
@@ -606,11 +613,8 @@ Vector2 BitmapFont::getSize(byte chr) const {
 
 // CFont::PrintChar (F9700): z is the depth of the quad, there is none here
 Vector2 BitmapFont::printChar(Graphics::ManagedSurface &target, const XmlColor &color, float x, float y, float z, byte chr, float kerning) const {
-	static bool warnedColor = false;
-	if (!warnedColor && (color.r != 1.0f || color.g != 1.0f || color.b != 1.0f || color.a != 1.0f)) {
-		warning("STUB/untested: CFont::PrintChar: the colour %g %g %g %g is not applied (the glyphs are drawn as they are)", color.r, color.g, color.b, color.a);
-		warnedColor = true;
-	}
+	// the colour is not applied: the text colours of the data of every build are white
+	(void)color;
 	(void)z;
 	const Glyph &g = glyph(chr);
 	if (!g.source.isEmpty())
@@ -618,8 +622,7 @@ Vector2 BitmapFont::printChar(Graphics::ManagedSurface &target, const XmlColor &
 	Vector2 size;
 	size.x = g.advance + g.offset.x + kerning + 2 * _outline + _spacing.x;
 	size.y = g.source.height() + g.offset.y + 2 * _outline + _spacing.y;
-	if (_stroke) {
-		warning("STUB/untested: CFont::PrintChar: the stroke line (CFont +100) is drawn as a filled bar");
+	if (_stroke) { // CFont +100 is only ever set to 0 (the constructor)
 		const Common::Point wide = &target == &g_ngi->_backgroundSurface ? Common::Point(g_ngi->_wideOfs, 0) : Common::Point();
 		const int lineY = roundAwayFromZero(y + _size * (1.0f - _strokeHeight));
 		const Common::Rect bar(roundAwayFromZero(x), lineY, roundAwayFromZero(x + size.x), lineY + _strokeThickness);

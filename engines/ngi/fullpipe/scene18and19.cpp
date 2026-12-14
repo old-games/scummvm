@@ -224,14 +224,12 @@ void scene18_initScene1(Scene *sc) {
 		g_vars->scene18_swingers[i]->ix += newx;
 		g_vars->scene18_swingers[i]->iy += newy;
 
-		GameObject *go;
+		Movement *mov = g_vars->scene18_swingers[i]->ani->currMovement();
 
-		if (g_vars->scene18_swingers[i]->ani->currMovement())
-			go = g_vars->scene18_swingers[i]->ani->currMovement();
+		if (mov)
+			mov->setPos(newx + mov->pivotX(), newy + mov->pivotY());
 		else
-			go = g_vars->scene18_swingers[i]->ani;
-
-		go->setPos(newx + go->pivotX(), newy + go->pivotY());
+			g_vars->scene18_swingers[i]->ani->setPos(newx + g_vars->scene18_swingers[i]->ani->pivotX(), newy + g_vars->scene18_swingers[i]->ani->pivotY());
 	}
 
 	if (g_vars->scene18_bridgeIsConvoluted && g_vars->scene18_whirlgigMovMum != -1) {
@@ -377,15 +375,18 @@ int scene19_updateCursor() {
 }
 
 void sceneHandler18_clickBoard() {
-	if (ABS(967 - g_ngi->_aniMan->pivotX()) > 1 || ABS(379 - g_ngi->_aniMan->pivotY()) > 1 || g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_RIGHT) {
+	if (ABS(967 - g_ngi->_aniMan->pivotX()) > 1 || ABS(379 - g_ngi->_aniMan->pivotY()) > 1 || g_ngi->_aniMan->currStatics()->_id != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 967, 379, 1, ST_MAN_RIGHT);
-		Command *ex = new Command(0, kCmdMessage, MSG_SC18_MANREADY, 0, 0, 0, 1, 0, 0, 0);
 
-		ex->_excFlags = 2;
+		if (mq) {
+			Command *ex = new Command(0, kCmdMessage, MSG_SC18_MANREADY, 0, 0, 0, 1, 0, 0, 0);
 
-		mq->addCommandToEnd(ex);
+			ex->_excFlags = 2;
 
-		postExCommand(g_ngi->_aniMan->_id, 2, 967, 379, 0, -1);
+			mq->addCommandToEnd(ex);
+
+			postExCommand(g_ngi->_aniMan->_id, 2, 967, 379, 0, -1);
+		}
 	} else {
 		g_vars->scene18_manIsReady = true;
 	}
@@ -639,7 +640,7 @@ void sceneHandler18and19_drawRiders() {
 				g_ngi->_gameLoader->preloadScene(SC_18, TrubaRight);
 			} else if (swinger->angle >= Math::deg2rad<double>(25.0) && oldangle < Math::deg2rad<double>(25.0)) {
 				g_ngi->_gameLoader->preloadScene(SC_19, TrubaRight);
-			} else if (swinger->angle >= Math::deg2rad<double>(270.0) && oldangle < Math::deg2rad<double>(270.0)) {
+			} else if (swinger->angle >= Math::deg2rad<double>(240.0) && oldangle < Math::deg2rad<double>(240.0)) {
 				g_ngi->_sceneRect.translate(1200, 0);
 			}
 		}

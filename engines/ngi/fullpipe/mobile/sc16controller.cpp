@@ -172,14 +172,14 @@ bool Sc16Controller::checkMug() {
 		return false;
 	if (_boy && _boy->currMovement() && _boy->getLastMovementId() == MV_BOY_DRINK)
 		return false;
-	return (!_girl || !_girl->currMovement() || _girl->getLastMovementId() != MV_GRL_DRINK) && _mug->currStatics()->_staticsId == ST_MUG_FULL;
+	return (!_girl || !_girl->currMovement() || _girl->getLastMovementId() != MV_GRL_DRINK) && _mug->currStatics()->_id == ST_MUG_FULL;
 }
 
 // CSc16Controller::DoMug (17C018)
 void Sc16Controller::doMug() {
 	if (!checkMug())
 		return;
-	if (_mug->currStatics()->_staticsId == ST_MUG_FULL) {
+	if (_mug->currStatics()->_id == ST_MUG_FULL) {
 		if (_boy) {
 			_scene->stopAllQueues();
 			_boy->moveToStaticChain(ST_BOY_STAND);
@@ -219,13 +219,19 @@ void Sc16Controller::onMugClick() {
 		return;
 	const Vector2 center = hero()->getCenterF();
 	if (fabsf(310.0f - center.x) < 3.0f && fabsf(449.0f - center.y) < 3.0f && !hero()->currMovement() &&
-			hero()->currStatics()->_staticsId == ST_MAN_RIGHT) {
+			hero()->currStatics()->_id == ST_MAN_RIGHT) {
 		doMug();
 		return;
 	}
 	MessageQueue *queue = mctlStartMove(310, 449, true, ST_MAN_RIGHT, false);
-	if (!queue)
+	if (!queue) {
+		// Fixes bug in the original: a walk shorter than a step gives no queue, the tap was lost
+		const Vector2 now = hero()->getCenterF();
+		if (fabsf(310.0f - now.x) < 15.0f && fabsf(449.0f - now.y) < 15.0f && !hero()->currMovement() &&
+				hero()->currStatics()->_id == ST_MAN_RIGHT)
+			doMug();
 		return;
+	}
 	if (queue->getCount() != 0)
 		queue->addCommandToEnd(messageCommand("MSG_SC16_MUGCLICK"));
 	else
@@ -274,15 +280,11 @@ void Sc16Controller::onSceneInit() {
 // CSc16Controller::OnShow (17C4BC)
 void Sc16Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_children.clear();
 	_boy = nullptr;
@@ -331,10 +333,6 @@ void Sc16Controller::onShow() {
 
 // CSc16Controller::OnHide (17C858)
 void Sc16Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	if (_boy) {
 		_boy->stopMovement();
 		_boy->_flags &= ~4;
@@ -351,21 +349,15 @@ void Sc16Controller::onHide() {
 
 // CSc16Controller::GetCursorType (17C8B4): the tumba takes an item, the full mug can be taken
 int Sc16Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(ANI_SC16_TUMBA) && !g_ngi->_inputController->getObject())
 		return 1;
-	if (g_ngi->_inputController->isObjectHit(ANI_MUG) && _mug->currStatics()->_staticsId == ST_MUG_FULL)
+	if (g_ngi->_inputController->isObjectHit(ANI_MUG) && _mug->currStatics()->_id == ST_MUG_FULL)
 		return 118;
 	return FPController::getCursorType(x, y);
 }
 
 // CSc16Controller::OnUpdate (17C90C)
 void Sc16Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	if (_childrenMode) {
 		if (_countChildren) {
@@ -389,10 +381,6 @@ void Sc16Controller::onUpdate(uint32 elapsed) {
 
 // CSc16Controller::OnMessage (17C9A0)
 void Sc16Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC16_HIDEWIRE") {
 		doHideWire();
 	} else if (message == "MSG_SC16_SHOWWIRE") {

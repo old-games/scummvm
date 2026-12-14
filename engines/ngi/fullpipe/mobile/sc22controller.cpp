@@ -57,8 +57,6 @@ void Sc22Controller::cleanXml() {
 
 // CSc22Controller::CanSwipeMan (1813AC)
 bool Sc22Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::canSwipeMan(x, y);
 	return !_busy;
 }
 
@@ -87,7 +85,7 @@ void Sc22Controller::doHideStool() {
 
 // CSc22Controller::OnHandleDown (18151C)
 void Sc22Controller::onHandleDown() {
-	if (_sack->currStatics()->_staticsId == ST_MSH_SIT) {
+	if (_sack->currStatics()->_id == ST_MSH_SIT) {
 		_scene->runQueueWithAni(QU_MSH_CRANEOUT, hero(), 2);
 		_busy = false;
 	} else {
@@ -162,7 +160,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 	if (cursor->getObjectId() == PIC_INV_STOOL) {
 		const Vector2 center = hero()->getCenterF();
 		if (fabsf(841.0f - center.x) <= 3.0f && fabsf(449.0f - hero()->getCenterF().y) <= 3.0f &&
-				hero()->currStatics()->_staticsId == ST_MAN_RIGHT) {
+				hero()->currStatics()->_id == ST_MAN_RIGHT) {
 			setSaving(false);
 			g_ngi->_inventory->removeItem("ANI_INV_STOOL", -1);
 			if (!_scene->runQueueWithAni(QU_SC22_PUTSTOOL, hero(), 2)) {
@@ -187,7 +185,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 			return;
 		const Vector2 center = hero()->getCenterF();
 		if (fabsf(841.0f - center.x) <= 3.0f && fabsf(449.0f - hero()->getCenterF().y) <= 3.0f &&
-				hero()->currStatics()->_staticsId == ST_MAN_UP) {
+				hero()->currStatics()->_id == ST_MAN_UP) {
 			_scene->runQueueWithAni(QU_SC22_TRYBOX, hero(), 2);
 			cursor->setObject(nullptr, 0, 0);
 			return;
@@ -215,7 +213,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 	if (_stool && (_stool->_flags & 4)) {
 		const Vector2 center = hero()->getCenterF();
 		if (fabsf(841.0f - center.x) > 15.0f || fabsf(449.0f - hero()->getCenterF().y) > 15.0f ||
-				hero()->currStatics()->_staticsId != ST_MAN_RIGHT) {
+				hero()->currStatics()->_id != ST_MAN_RIGHT) {
 			MessageQueue *queue = mctlStartMove(841, 449, true, ST_MAN_RIGHT, false);
 			if (!queue)
 				return;
@@ -231,7 +229,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 	}
 	const Vector2 center = hero()->getCenterF();
 	if (fabsf(1010.0f - center.x) > 15.0f || fabsf(443.0f - hero()->getCenterF().y) > 15.0f ||
-			hero()->currStatics()->_staticsId != ST_MAN_UP) {
+			hero()->currStatics()->_id != ST_MAN_UP) {
 		MessageQueue *queue = mctlStartMove(1010, 443, true, ST_MAN_UP, false);
 		if (!queue)
 			return;
@@ -247,20 +245,16 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 // CSc22Controller::OnShow (181FD0)
 void Sc22Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
-		if (region)
-			region->_bottom = 30.0f;
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("REPAIR_DEVICE_SC22");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
+	if (region)
+		region->_bottom = 30.0f;
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("REPAIR_DEVICE_SC22");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_sack = _scene->findAniObjectById(ANI_MESHOK, 0);
 	_giraffe = _scene->findAniObjectById(ANI_GIRAFFE_MIDDLE, 0);
@@ -312,15 +306,11 @@ void Sc22Controller::onShow() {
 // CSc22Controller::OnHide (182498)
 void Sc22Controller::onHide() {
 	FPController::onHide();
-	if (!controllerRunsSceneLogic())
-		return;
 	setSaving(true);
 }
 
 // CSc22Controller::GetCursorType (1824B0)
 int Sc22Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	CursorController *cursor = g_ngi->_inputController;
 	if (!cursor->isObjectHit(ANI_HANDLE_L))
 		return FPController::getCursorType(x, y);
@@ -360,16 +350,14 @@ bool Sc22Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CSc22Controller::OnMouseLKeyUp (182624)
 bool Sc22Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 	const bool handled = FPController::onMouseLKeyUp(id, x, y);
 	if (!handled) {
-		GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+		VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 		if (hit && hit->_id == ANI_HANDLE_L) {
 			onClickHandle(false);
 			return true;
 		}
-		if (_onStool && hero()->currStatics()->_staticsId == ST_MAN_RIGHT && !hero()->currMovement())
+		if (_onStool && hero()->currStatics()->_id == ST_MAN_RIGHT && !hero()->currMovement())
 			onMouseDown();
 	}
 	return handled;
@@ -377,16 +365,12 @@ bool Sc22Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc22Controller::OnMessage (182688)
 void Sc22Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC22_CLICKSTOOL" || message == "MSG_SC22_CLICKHANDLE") {
 		onClickHandle(true);
 	} else if (message == "MSG_SC22_HANDLEDOWN") {
 		onHandleDown();
 	} else if (message == "MSG_SHOW_INV_STOOL") {
-		g_ngi->_inventory->getItemByName("ANI_INV_STOOL")->setState(0);
+		g_ngi->_inventory->getItemByName("ANI_INV_STOOL")->setState(kInvStateNormal);
 	} else if (message == "MSG_SC22_ONSTOOL") {
 		_onStool = true;
 		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
