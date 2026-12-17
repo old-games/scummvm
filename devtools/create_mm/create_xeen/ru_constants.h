@@ -1717,7 +1717,7 @@ public:
 	}
 
 	const char *IDENTIFY_MONSTERS() {
-		return "\x8C\xAE\xAD\xE1\xE2\xE0\x3""c\t155\x8E\x87\t195\x8A\x87\t233#\x80\xE2\xA0\xAA\x3""r\t000\x8E\xE1\xAE\xA1\xAE\xA5%s%s%s"; // "Монстр\x3""c\t155ОЗ\t195КЗ\t233#Атак\x3""r\t000Особое%s%s%s"
+		return "\x8C\xAE\xAD\xE1\xE2\xE0\x3""c\t100\x8E\x87\t140\x8A\x87\t177#\x80\xE2\xA0\xAA\x3""r\t000\x8E\xE1\xAE\xA1\xAE\xA5%s%s%s"; // "Монстр\x3""c\t100ОЗ\t140КЗ\t177#Атак\x3""r\t000Особое%s%s%s"
 	}
 
 	const char *MOONS_NOT_ALIGNED() {
