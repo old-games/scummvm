@@ -490,11 +490,11 @@ public:
 			   "\x1\t000\v000\x81\xA0\xAD\xAA \x8A\xE1\xA8\xAD\xA0\v015\n" // "\x1\t000\v000Банк Ксина\v015\n"
 			   "\x81\xA0\xAD\xAA\x3""l\n"								   // "Банк\x3""l\n"
 			   "\x87\xAE\xAB\x3""r\t000%s\x3""l\n"						   // "Зол\x3""r\t000%s\x3""l\n"
-			   "\x80\xAB\xAC\xA7\x3""r\t000%s\x3""c\n"					   // "Алмз\x3""r\t000%s\x3""c\n"
+			   "\x91\xAC\xE6\x3""r\t000%s\x3""c\n"					   // "Смц\x3""r\t000%s\x3""c\n"
 			   "\n"														   // "\n"
 			   "\x8E\xE2\xE0\xEF\xA4\x3""l\n"							   // "Отряд\x3""l\n"
 			   "\x87\xAE\xAB\x3""r\t000%s\x3""l\n"						   // "Зол\x3""r\t000%s\x3""l\n"
-			   "\x80\xAB\xAC\xA7\x3""r\t000%s";							   // "Алмз\x3""r\t000%s";
+			   "\x91\xAC\xE6\x3""r\t000%s";							   // "Смц\x3""r\t000%s";
 	}
 
 	const char *BLACKSMITH_TEXT() {
@@ -580,14 +580,14 @@ public:
 		return "\x3""c\v000\t000%s\x3""l\n"																					 // "\x3""c\v000\t000%s\x3""l\n"
 			   "\n"																											 // "\n"
 			   "\x87\xAE\xAB\x3""r\t000%s\x3""l\n"																			 // "Зол\x3""r\t000%s\x3""l\n"
-			   "\x80\xAB\xAC\xA7\x3""r\t000%s\x2\x3""c\v096\t013\f37\x80\fd\xAB\xAC\xA7\t035\f37\x87\fd\xAE\xAB\t067ESC\x1"; // "Алмз\x3""r\t000%s\x2\x3""c\v096\t013\f37А\fdлмз\t035\f37З\fdол\t067ESC\x1";
+			   "\x91\xAC\xE6\x3""r\t000%s\x2\x3""c\v096\t013\f37\x91\fd\xAC\xE6\t035\f37\x87\fd\xAE\xAB\t067ESC\x1"; // "Смц\x3""r\t000%s\x2\x3""c\v096\t013\f37С\fdмц\t035\f37З\fdол\t067ESC\x1";
 	}
 
 	const char *GOLD_GEMS_2() {
 		return "\t000\v000\x3""c%s\x3""l\n"										 // "\t000\v000\x3""c%s\x3""l\n"
 			   "\n"                                                              // "\n"
 			   "\x4""077\x87\xAE\xAB\x3""r\t000%s\x3""l\n"                       // "\x4""077Зол\x3""r\t000%s\x3""l\n"
-			   "\x4""077\x80\xAB\xAC\xA7\x3""r\t000%s\x3""l\t000\v051\x4""077\n" // "\x4""077Алмз\x3""r\t000%s\x3""l\t000\v051\x4""077\n"
+			   "\x4""077\x91\xAC\xE6\x3""r\t000%s\x3""l\t000\v051\x4""077\n" // "\x4""077Смц\x3""r\t000%s\x3""l\t000\v051\x4""077\n"
 			   "\x4""077";                                                       // "\x4""077";
 	}
 
@@ -615,7 +615,7 @@ public:
 	}
 
 	const char **CONSUMABLE_NAMES() {
-		static const char *_consumableNames[] = { "\x87\xAE\xAB\xAE\xE2\xAE", "\x80\xAB\xAC\xA0\xA7\xEB", "\x8F\xA8\xE9\xA0", "\x91\xAE\xE1\xE2\xAE\xEF\xAD\xA8\xA5" }; // "Золото", "Алмазы", "Пища", "Состояние"
+		static const char *_consumableNames[] = { "\x87\xAE\xAB\xAE\xE2\xAE", "\x91\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xEB", "\x8F\xA8\xE9\xA0", "\x91\xAE\xE1\xE2\xAE\xEF\xAD\xA8\xA5" }; // "Золото", "Самоцветы", "Пища", "Состояние"
 		return _consumableNames;
 	}
 
@@ -625,7 +625,7 @@ public:
 	}
 
 	const char **CONSUMABLE_GEM_FORMS() {
-		static const char *_consumableGemForms[] = { "\x80\xAB\xAC\xA0\xA7\xAE\xA2" }; // "Алмазов"
+		static const char *_consumableGemForms[] = { "\x91\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xAE\xA2" }; // "Самоцветов"
 		return _consumableGemForms;
 	}
 
@@ -817,7 +817,7 @@ public:
 	const char *CHARACTER_TEMPLATE() {
 		return "\x1\f00\r\x3""l\t029\v018\x91\xA8\xAB\t080\x8C\xE2\xAA\t131\x87\xA4\xAE\xE0\t196\x8E\xAF\xEB\xE2"						// "\x1\f00\r\x3""l\t029\v018Сил\t080Мтк\t131Здор\t196Опыт"
 			   "\t029\v041\x88\xAD\xE2\t080\x93\xA4\xE7\t131\x8E\x8C\t029\v064\x84\xE3\xE5\t080\x82\xA7\xE0"                            // "\t029\v041Инт\t080Удч\t131ОМ\t029\v064Дух\t080Взр"
-			   "\t131\x93\xE1\xE2\t196\x80\xAB\xAC\xA0\xA7\xEB\t029\v087\x91\xAB\xA6\t080\x93\xE0\xA2\t131\x8D\xA2\xAA"                 // "\t131Уст\t196Алмазы\t029\v087Слж\t080Урв\t131Нвк"
+			   "\t131\x93\xE1\xE2\t196\x91\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xEB\t029\v087\x91\xAB\xA6\t080\x93\xE0\xA2\t131\x8D\xA2\xAA"                 // "\t131Уст\t196Самоцветы\t029\v087Слж\t080Урв\t131Нвк"
 			   "\t196\x8F\xA8\xE9\xA0\t029\v110\x91\xAA\xE0\t080\x8A\x87\t131\x8D\xA0\xA3\xE0\t196\x91\xAE\xE1\xE2\xAE\xEF\xAD\xA8\xA5" // "\t196Пища\t029\v110Скр\t080КЗ\t131Нагр\t196Состояние"
 			   "\x3""c\t290\v025\f37\x82\fd\xA5\xE9\xA8\t290\v057\f37\x81"                                                              // "\x3""c\t290\v025\f37В\fdещи\t290\v057\f37Б"
 			   "\fd\xE1\xE2\xE0\t290\v089\f37\x91\fd\xAC\xA5\xAD\t287\v121\x82\xEB\xE5\xAE\xA4\x3""l%s";                                // "\fdстр\t290\v089\f37С\fdмен\t287\v121Выход\x3""l%s";
@@ -926,7 +926,7 @@ public:
 			   "\t007#\t027\x88\xAC\xEF\t110\x8A\xAB\xE1\t147\x93\xE0\xA2\t174\x87\xA4\xAE\xE0"                  // "\t007#\t027Имя\t110Клс\t147Урв\t174Здор"
 			   "\t214\x8E\x8C\t242\x8A\x87\t270\x91\xAE\xE1\xE2"                                                 // "\t214ОМ\t242КЗ\t270Сост"
 			   "%s%s%s%s%s%s%s%s"                                                                                // "%s%s%s%s%s%s%s%s"
-			   "\v110\t064\x3""c\x87\xAE\xAB\xAE\xE2\xAE\t144\x80\xAB\xAC\xA0\xA7\xEB\t224\x8F\xA8\xE9\xA0\v119" // "\v110\t064\x3""cЗолото\t144Алмазы\t224Пища\v119"
+			   "\v110\t064\x3""c\x87\xAE\xAB\xAE\xE2\xAE\t144\x91\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xEB\t224\x8F\xA8\xE9\xA0\v119" // "\v110\t064\x3""cЗолото\t144Самоцветы\t224Пища\v119"
 			   "\t064\f15%u\t144%u\t224%u %s\fd";                                                              //"\t064\f15%u\t144%u\t224%u %s\fd";
 	}
 
@@ -1585,7 +1585,7 @@ public:
 	}
 
 	const char **SPELL_CAST_COMPONENTS() {
-		static const char *_spellCastComponents[] = { "\xAE\xE7\xAA\xAE\xA2 \xAC\xA0\xA3\xA8\xA8", "\xA0\xAB\xAC\xA0\xA7\xAE\xA2" }; // "очков магии", "алмазов"
+		static const char *_spellCastComponents[] = { "\xAE\xE7\xAA\xAE\xA2 \xAC\xA0\xA3\xA8\xA8", "\xE1\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xAE\xA2" }; // "очков магии", "самоцветов"
 		return _spellCastComponents;
 	}
 
@@ -1606,7 +1606,7 @@ public:
 		return "\x3""c\x8D\xA0\xA9\xA4\xA5\xAD\xAE:\n" // "\x3""cНайдено:\n"
 			   "\n"									   // "\n"
 			   "\x3""r\t000%u \x87\xAE\xAB\n"		   // "\x3""r\t000%u Зол\n"
-			   "%u \x80\xAB\xAC\xA7";				   // "%u Алмз";
+			   "%u \x91\xAC\xE6";				   // "%u Смц";
 	}
 
 	const char *BACKPACKS_FULL_PRESS_KEY() {
@@ -2531,7 +2531,7 @@ public:
 			int KEY_DEP()        { return Common::KEYCODE_d; }
 			int KEY_WITH()       { return Common::KEYCODE_c; }
 			int KEY_GOLD()       { return Common::KEYCODE_p; }
-			int KEY_GEMS()       { return Common::KEYCODE_f; }
+			int KEY_GEMS()       { return Common::KEYCODE_c; }
 			int KEY_BROWSE()     { return Common::KEYCODE_c; }
 			int KEY_BUY_SPELLS() { return Common::KEYCODE_r; }
 			int KEY_SPELL_INFO() { return Common::KEYCODE_j; }
