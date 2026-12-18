@@ -426,8 +426,16 @@ void BankLocation::depositWithdrawl(PartyBank whereId) {
 	for (uint idx = 0; idx < _buttons.size(); ++idx)
 		_buttons[idx]._sprites = &_icons2;
 
+	// The Russian labels put gems first, as do the icons in the Russian
+	// xeen.cc. The icons in dark.cc keep the English order with gold first,
+	// so on that side show them swapped to match the labels
+	bool swapIcons = g_vm->getLanguage() == Common::RU_RUS && _ccNum;
+	if (swapIcons) {
+		SWAP(_buttons[0]._frameNum, _buttons[1]._frameNum);
+		SWAP(_buttons[0]._selectedFrame, _buttons[1]._selectedFrame);
+	}
+
 	if (g_vm->getLanguage() == Common::RU_RUS) {
-		// In RU version sprites in wrong order
 		_buttons[1]._value = Res.KeyConstants.Locations.KEY_GOLD;
 		_buttons[0]._value = Res.KeyConstants.Locations.KEY_GEMS;
 	} else {
@@ -512,6 +520,11 @@ void BankLocation::depositWithdrawl(PartyBank whereId) {
 			w.update();
 		}
 	} while (!g_vm->shouldExit());
+
+	if (swapIcons) {
+		SWAP(_buttons[0]._frameNum, _buttons[1]._frameNum);
+		SWAP(_buttons[0]._selectedFrame, _buttons[1]._selectedFrame);
+	}
 
 	for (uint idx = 0; idx < _buttons.size(); ++idx) {
 		_buttons[idx]._sprites = &_icons1;
