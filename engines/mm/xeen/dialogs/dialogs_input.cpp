@@ -78,6 +78,38 @@ int Input::nonEnToLower(uint16 ascii) {
 	return ascii;
 }
 
+/**
+ * Converts a Unicode Russian letter to the lowercase CP866 letter used by the
+ * Russian version, or returns 0 if it isn't a Russian letter
+ */
+static byte unicodeToCp866Lower(uint16 c) {
+	if (c >= 0x410 && c <= 0x42F)		// А-Я
+		c += 0x20;
+	else if (c == 0x401)				// Ё
+		c = 0x451;
+
+	if (c >= 0x430 && c <= 0x43F)		// а-п
+		return 0xA0 + (c - 0x430);
+	if (c >= 0x440 && c <= 0x44F)		// р-я
+		return 0xE0 + (c - 0x440);
+	if (c == 0x451)						// ё
+		return 0xF1;
+	return 0;
+}
+
+/**
+ * Converts a lowercase CP866 Russian letter to uppercase
+ */
+static byte cp866ToUpper(byte c) {
+	if (c >= 0xA0 && c <= 0xAF)			// а-п -> А-П
+		return c - 0x20;
+	if (c >= 0xE0 && c <= 0xEF)			// р-я -> Р-Я
+		return c - 0x50;
+	if (c == 0xF1)						// ё -> Ё
+		return 0xF0;
+	return c;
+}
+
 int Input::getString(Common::String &line, uint maxLen, int maxWidth, bool isNumeric) {
 	bool nonEnCharset = false;
 
@@ -86,14 +118,30 @@ int Input::getString(Common::String &line, uint maxLen, int maxWidth, bool isNum
 	_window->writeString(msg, false);
 	_window->update();
 
+	// Remember where the input line is. The text position is shared by all
+	// windows, so it may have been moved by the time a key arrives (seen on
+	// Android), and the typed text would then be drawn over the title
+	const Common::Point inputPos = _window->_writePos;
+
 	while (!_vm->shouldExit()) {
+		_window->_writePos = inputPos;
 		Common::KeyState keyState = waitForKey(msg);
 		const Common::KeyCode keyCode = keyState.keycode;
+		_window->_writePos = inputPos;
 
 		bool refresh = false;
 		if ((keyCode == Common::KEYCODE_BACKSPACE || keyCode == Common::KEYCODE_DELETE)
 				&& line.size() > 0) {
 			line.deleteLastChar();
+			refresh = true;
+		} else if (Common::RU_RUS == g_vm->getLanguage() && !isNumeric && line.size() < maxLen
+				&& unicodeToCp866Lower(keyState.ascii) != 0) {
+			// A Russian letter given as Unicode, as the Android on-screen keyboard and
+			// Russian system keyboard layouts send. Works without switching to the
+			// Russian charset with F11. Capitalized at the start of words, as for
+			// the other letters
+			byte lower = unicodeToCp866Lower(keyState.ascii);
+			line += (char)((line.empty() || line.hasSuffix(" ")) ? cp866ToUpper(lower) : lower);
 			refresh = true;
 		} else if (line.size() < maxLen && (line.size() > 0 || keyCode != Common::KEYCODE_SPACE)
 				&& ((isNumeric && keyState.ascii >= '0' && keyState.ascii <= '9') ||
@@ -113,7 +161,9 @@ int Input::getString(Common::String &line, uint maxLen, int maxWidth, bool isNum
 				}
 			} else {
 				if (!isNumeric) {
-					line += nonEnToLower(keyState.ascii);
+					// Capitalized at the start of words, as for the other letters
+					byte ch = (byte)nonEnToLower(keyState.ascii);
+					line += (char)((line.empty() || line.hasSuffix(" ")) ? cp866ToUpper(ch) : ch);
 				} else {
 					line += keyState.ascii;
 				}
@@ -212,6 +262,48 @@ int StringInput::show(XeenEngine *vm, bool type, const Common::String &msg1,
 	return result;
 }
 
+/**
+ * Lowercases the Russian (CP866) letters of a string
+ */
+static void cp866ToLower(Common::String &s) {
+	for (uint i = 0; i < s.size(); ++i) {
+		byte ch = (byte)s[i];
+		if (ch >= 0x80 && ch <= 0x8F)			// А-П -> а-п
+			s.setChar((char)(ch + 0x20), i);
+		else if (ch >= 0x90 && ch <= 0x9F)		// Р-Я -> р-я
+			s.setChar((char)(ch + 0x50), i);
+	}
+}
+
+/**
+ * Lowercases a Russian (CP866) string and replaces "ё" with "е", so that
+ * mirror destinations and answers match however they are typed
+ */
+static Common::String normalizeRussianText(const Common::String &name) {
+	Common::String result = name;
+	cp866ToLower(result);
+	result.toLowercase();
+	for (uint i = 0; i < result.size(); ++i) {
+		if ((byte)result[i] == 0xF0 || (byte)result[i] == 0xF1)
+			result.setChar('\xA5', i);
+	}
+	return result;
+}
+
+/**
+ * Alternate names for Clouds of Xeen mirror destinations, as given in the
+ * Russian manual, mapped to their 1-based mirror index
+ */
+static const struct {
+	const char *_name;
+	int _index;
+} RUSSIAN_MIRROR_ALIASES[] = {
+	{ "\xA2\xA0\xE0\xA2\xA0\xE0\xE1\xAA\xA8\xA5 \xA3\xAE\xE0\xEB", 19 },	// "варварские горы"
+	{ "\xA4\xE0\xA0\xAA\xAE\xAD\xEC\xEF \xA1\xA0\xE8\xAD\xEF", 12 },	// "драконья башня"
+	{ "\xAE\xA3\xE0\xAE\xA2\xEB \xE5\xAE\xAB\xAC\xEB", 22 },	// "огровы холмы"
+	{ "\xA2\xA8\xAB\xAA\xAE\xAE\xA1\xE0\xA0\xA7\xAD\xA0\xEF \xA1\xE3\xE5\xE2\xA0", 23 },	// "вилкообразная бухта"
+};
+
 int StringInput::execute(bool type, const Common::String &expected,
 		const Common::String &title, int opcode) {
 	FileManager &files = *_vm->_files;
@@ -236,10 +328,21 @@ int StringInput::execute(bool type, const Common::String &expected,
 			scriptsMsg.toLowercase();
 			if (scriptsMsg == "iieeeoeeeouie")
 				scriptsMsg = "iieeeoeeaouie";
+			Common::String expectedAnswer = expected;
+
+			if (Common::RU_RUS == g_vm->getLanguage()) {
+				// Russian letters are capitalized at the start of every word as they are
+				// typed, but some answers in the game data have lowercase words (the
+				// wolf password in Clouds of Xeen), and toLowercase() only handles
+				// Latin letters
+				line = normalizeRussianText(line);
+				scriptsMsg = normalizeRussianText(scriptsMsg);
+				expectedAnswer = normalizeRussianText(expected);
+			}
 
 			if (line == scriptsMsg) {
 				result = true;
-			} else if (!line.compareToIgnoreCase(expected)) {
+			} else if (!line.compareToIgnoreCase(expectedAnswer)) {
 				result = (opcode == 55) ? -1 : 1;
 			}
 		} else {
@@ -260,15 +363,26 @@ int StringInput::execute(bool type, const Common::String &expected,
 				f2.close();
 			}
 
-			if (Common::RU_RUS == g_vm->getLanguage() && GType_Clouds == g_vm->getGameID()) {
-				for (uint idx = 0; idx < 59; ++idx) {
-					if (!line.compareToIgnoreCase(Res.CLOUDS_MIRROR_LOCATIONS[idx])) {
+			// Russian destinations on the Clouds side are kept in the engine's
+			// resources rather than in xeenmirr.txt. This applies both to Clouds
+			// of Xeen alone and to the Clouds side of World of Xeen
+			if (Common::RU_RUS == g_vm->getLanguage() && !files._ccNum) {
+				Common::String name = normalizeRussianText(line);
+
+				for (uint idx = 0; idx < 59 && !result; ++idx) {
+					if (name == normalizeRussianText(Res.CLOUDS_MIRROR_LOCATIONS[idx]))
 						result = idx + 1;
-						sound.playFX(_vm->_files->_ccNum ? 35 : 61);
-						break;
-					}
 				}
-			} else {
+				for (uint idx = 0; idx < ARRAYSIZE(RUSSIAN_MIRROR_ALIASES) && !result; ++idx) {
+					if (name == normalizeRussianText(RUSSIAN_MIRROR_ALIASES[idx]._name))
+						result = RUSSIAN_MIRROR_ALIASES[idx]._index;
+				}
+
+				if (result)
+					sound.playFX(61);
+			}
+
+			if (!result) {
 				for (uint idx = 0; idx < scripts._mirror.size(); ++idx) {
 					if (!line.compareToIgnoreCase(scripts._mirror[idx]._name)) {
 						result = idx + 1;
