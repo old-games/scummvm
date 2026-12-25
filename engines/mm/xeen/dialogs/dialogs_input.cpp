@@ -304,6 +304,17 @@ static const struct {
 	{ "\xA2\xA8\xAB\xAA\xAE\xAE\xA1\xE0\xA0\xA7\xAD\xA0\xEF \xA1\xE3\xE5\xE2\xA0", 23 },	// "вилкообразная бухта"
 };
 
+/**
+ * Alternate names for Dark Side mirror destinations, as given on the Russian
+ * map, mapped to their 1-based index in darkmirr.txt
+ */
+static const struct {
+	const char *_name;
+	int _index;
+} RUSSIAN_DARK_MIRROR_ALIASES[] = {
+	{ "\xA2\xAE\xAB\xE8\xA5\xA1\xAD\xEB\xA5 \xA3\xAE\xE0\xEB", 23 },	// "волшебные горы" ("Волшебная гора")
+};
+
 int StringInput::execute(bool type, const Common::String &expected,
 		const Common::String &title, int opcode) {
 	FileManager &files = *_vm->_files;
@@ -383,13 +394,28 @@ int StringInput::execute(bool type, const Common::String &expected,
 			}
 
 			if (!result) {
+				// Typed Russian words are capitalized, while many Russian destinations in
+				// darkmirr.txt have lowercase words ("Великая северная башня"), and
+				// compareToIgnoreCase() only handles Latin letters
+				const bool isRussian = Common::RU_RUS == g_vm->getLanguage();
+				const Common::String name = isRussian ? normalizeRussianText(line) : line;
+
 				for (uint idx = 0; idx < scripts._mirror.size(); ++idx) {
-					if (!line.compareToIgnoreCase(scripts._mirror[idx]._name)) {
+					if (isRussian ? name == normalizeRussianText(scripts._mirror[idx]._name)
+							: !line.compareToIgnoreCase(scripts._mirror[idx]._name)) {
 						result = idx + 1;
-						sound.playFX(_vm->_files->_ccNum ? 35 : 61);
 						break;
 					}
 				}
+				if (isRussian && files._ccNum) {
+					for (uint idx = 0; idx < ARRAYSIZE(RUSSIAN_DARK_MIRROR_ALIASES) && !result; ++idx) {
+						if (name == normalizeRussianText(RUSSIAN_DARK_MIRROR_ALIASES[idx]._name))
+							result = RUSSIAN_DARK_MIRROR_ALIASES[idx]._index;
+					}
+				}
+
+				if (result)
+					sound.playFX(_vm->_files->_ccNum ? 35 : 61);
 			}
 		}
 	}
