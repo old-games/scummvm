@@ -2605,7 +2605,7 @@ int PyramidLocation::show() {
 		// Playing Clouds or Dark Side on it's own, so can't switch sides
 		Window &win = windows[12];
 		Common::String msg = Common::String::format(Res.MOONS_NOT_ALIGNED,
-			_ccNum ? "Clouds" : "Darkside");
+			_ccNum ? Res.CLOUDS_GAME_TEXT : Res.DARKSIDE_GAME_TEXT);
 		win.open();
 		win.writeString(msg);
 		win.update();
