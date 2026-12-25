@@ -91,6 +91,12 @@ bool WorldOfXeenCutscenes::worldEnding1() {
 	while (!_vm->shouldExit() && sound.isSoundPlaying())
 		events.pollEventsAndWait();
 
+	// The Dragon Pharoah text screen above loaded dark.pal, so load the palette for
+	// the ending scenes again, as the original does. With dark.pal the golds (the
+	// Dragon Pharoah's robe, the frames) were shown orange and red. It's loaded after
+	// the fade out, which starts from the loaded palette
+	screen.loadPalette("skymain.pal");
+
 	// And so the call went out to the people through the lands of Xeen that the
 	// prophecy was nearing completion.
 	sound.playSong("nwblksmt.m");
