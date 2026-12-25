@@ -140,20 +140,19 @@ public:
 	}
 
 	const char *OPTIONS_MENU() {
-		return "\r\x1\x3"									  // "\r\x1\x3"
-			   "c\fd\x8C\xA5\xE7 \xA8 \x8C\xA0\xA3\xA8\xEF\n" // "c\fdМеч и Магия\n"
-			   "%s \x8A\xE1\xA8\xAD\xA0\x2\n"                 // "%s Ксина\x2\n"
-			   "\v%.3dCopyright (c) %d NWC, Inc.\n"           // "\v%.3dCopyright (c) %d NWC, Inc.\n"
-			   "All Rights Reserved\x1";                      // "All Rights Reserved\x1"
+		return "\r\x1\x3""c\fd\x8C\xA5\xE7 \xA8 \x8C\xA0\xA3\xA8\xEF\n" // "\r\x1\x3""c\fdМеч и Магия\n"
+			   "%s \x8A\xE1\xA8\xAD\xA0\x2\n" // "%s Ксина\x2\n"
+			   "\v%.3dCopyright (c) %d NWC, Inc.\n" // "\v%.3dCopyright (c) %d NWC, Inc.\n"
+			   "\x82\xE1\xA5 \xAF\xE0\xA0\xA2\xA0 \xA7\xA0\xE9\xA8\xE9\xA5\xAD\xEB\x1"; // "Все права защищены\x1"
 	}
 
 	const char **GAME_NAMES() {
-		static const char *_gameNames[] = { "\x8E\xA1\xAB\xA0\xAA\xA0", "Darkside", "World" }; // "Облака", "Darkside", "World"
+		static const char *_gameNames[] = { "\x8E\xA1\xAB\xA0\xAA\xA0", "\x91\xE3\xAC\xA5\xE0\xAA\xA8", "\x8C\xA8\xE0" }; // "Облака", "Сумерки", "Мир"
 		return _gameNames;
 	}
 
 	const char *THE_PARTY_NEEDS_REST() {
-		return "\v012\x8E\xE2\xE0\xEF\xA4 \xAD\xE3\xA6\xA4\xA0\xA5\xE2\xE1\xEF \xA2 \xAE\xE2\xA4\xEB\xE5\xA5!"; // "\v012Отряд нуждается в отдыхе!"
+		return "\v012\x8E\xE2\xE0\xEF\xA4\xE3 \xAD\xE3\xA6\xA5\xAD \xAE\xE2\xA4\xEB\xE5!"; // "\v012Отряду нужен отдых!"
 	}
 
 	const char *WHO_WILL() {
@@ -212,18 +211,18 @@ public:
 			"\x8A\xE2\xAE \xA2\xEB\xA4\xA5\xE0\xAD\xA5\xE2",					  // "Кто выдернет",
 			"\x8A\xE2\xAE \xE1\xAF\xE3\xE1\xE2\xA8\xE2\xE1\xEF",				  // "Кто спустится",
 			"\x8A\xE2\xAE \xA1\xE0\xAE\xE1\xA8\xE2 \xAC\xAE\xAD\xA5\xE2\xAA\xE3", // "Кто бросит монетку",
-			"pray",																  // "pray",
+			"\x8A\xE2\xAE \xA1\xE3\xA4\xA5\xE2 \xAC\xAE\xAB\xA8\xE2\xEC\xE1\xEF", // "Кто будет молиться"
 			"\x8A\xE2\xAE \xE1\xE2\xA0\xAD\xA5\xE2 \xE7\xAB\xA5\xAD\xAE\xAC",	  // "Кто станет членом",
-			"act",																  // "act",
+			"\x8A\xE2\xAE \xA1\xE3\xA4\xA5\xE2 \xA8\xA3\xE0\xA0\xE2\xEC", // "Кто будет играть"
 			"\x8A\xE2\xAE \xE5\xAE\xE7\xA5\xE2 \xE1\xEB\xA3\xE0\xA0\xE2\xEC",	  // "Кто хочет сыграть",
 			"\x8A\xE2\xAE \xAD\xA0\xA6\xAC\xF1\xE2",							  // "Кто нажмёт",
-			"rub",																  // "rub",
-			"pick",																  // "pick",
-			"eat",																  // "eat",
-			"sign",																  // "sign",
-			"close",															  // "close",
-			"look",																  // "look",
-			"try"																  // "try"
+			"\x8A\xE2\xAE \xAF\xAE\xE2\xE0\xF1\xE2", // "Кто потрёт"
+			"\x8A\xE2\xAE \xE1\xAE\xE0\xA2\xF1\xE2", // "Кто сорвёт"
+			"\x8A\xE2\xAE \xE1\xEA\xA5\xE1\xE2", // "Кто съест"
+			"\x8A\xE2\xAE \xE0\xA0\xE1\xAF\xA8\xE8\xA5\xE2\xE1\xEF", // "Кто распишется"
+			"\x8A\xE2\xAE \xA7\xA0\xAA\xE0\xAE\xA5\xE2", // "Кто закроет"
+			"\x8A\xE2\xAE \xAF\xAE\xE1\xAC\xAE\xE2\xE0\xA8\xE2", // "Кто посмотрит"
+			"\x8A\xE2\xAE \xAF\xAE\xAF\xE0\xAE\xA1\xE3\xA5\xE2" // "Кто попробует"
 		};
 		return _whoActions;
 	}
@@ -239,7 +238,7 @@ public:
 	}
 
 	const char **DIRECTION_TEXT_UPPER() {
-		static const char *_directionTextUpper[] = { "NORTH", "EAST", "SOUTH", "WEST" };
+		static const char *_directionTextUpper[] = { "\x91\x85\x82\x85\x90", "\x82\x8E\x91\x92\x8E\x8A", "\x9E\x83", "\x87\x80\x8F\x80\x84" }; // "СЕВЕР", "ВОСТОК", "ЮГ", "ЗАПАД"
 		return _directionTextUpper;
 	}
 
@@ -289,7 +288,7 @@ public:
 			"\x80\xE2\xAB\xA5\xE2",                                                      // "Атлет",
 			"\x8A\xA0\xE0\xE2\xAE\xA3\xE0\xA0\xE4",                                      // "Картограф",
 			"\x8A\xE0\xA5\xE1\xE2\xAE\xAD\xAE\xE1\xA5\xE6",                              // "Крестоносец",
-			"\x97\xE3\xA2\xE1\xE2\xA2\xAE \xAD\xA0\xAF\xE0.",                            // "Чувство напр.",
+			"\x97\xE3\xE2\xEC\xF1 \xAD\xA0\xAF\xE0\xA0\xA2\xAB\xA5\xAD\xA8\xEF",                            // "Чутьё направления",
 			//"\x97\xE3\xA2\xE1\xE2\xA2\xAE \xAD\xA0\xAF\xE0\xA0\xA2\xAB\xA5\xAD\xA8\xEF", // "Чувство направления",
 			"\x9F\xA7\xEB\xAA\xAE\xA2\xA5\xA4",                                          // "Языковед",
 			"\x8A\xE3\xAF\xA5\xE6",                                                      // "Купец",
@@ -301,7 +300,7 @@ public:
 			"\x8F\xAB\xAE\xA2\xA5\xE6",                                                  // "Пловец",
 			"\x8E\xE5\xAE\xE2\xAD\xA8\xAA",                                              // "Охотник",
 			"\x82\xAE\xE1\xAF\xE0\xA8\xEF\xE2\xA8\xA5",                                  // "Восприятие",
-			"\x97\xE3\xA2\xE1\xE2\xA2\xAE \xAE\xAF\xA0\xE1\xAD."                         // "Чувство опасн."
+			"\x97\xE3\xE2\xEC\xF1 \xAE\xAF\xA0\xE1\xAD\xAE\xE1\xE2\xA8"                         // "Чутьё опасности"
 			//"\x97\xE3\xA2\xE1\xE2\xA2\xAE \xAE\xAF\xA0\xE1\xAD\xAE\xE1\xE2\xA8"          // "Чувство опасности"
 		};
 		return _skillNames;
@@ -327,7 +326,7 @@ public:
 	const char **CONDITION_NAMES_M() {
 		static const char *_conditionNamesM[] = {
 			"\x8F\xE0\xAE\xAA\xAB\xEF\xE2\xA8\xA5",		// "Проклятие",
-			"Heart Broken",                             // "Heart Broken",
+			"\x90\xA0\xA7\xA1\xA8\xE2\xAE \xE1\xA5\xE0\xA4\xE6\xA5",                             // "Разбито сердце",
 			"\x91\xAB\xA0\xA1\xAE\xE1\xE2\xEC",         // "Слабость",
 			"\x8E\xE2\xE0\xA0\xA2\xAB\xA5\xAD\xA8\xA5", // "Отравление",
 			"\x81\xAE\xAB\xA5\xA7\xAD\xEC",             // "Болезнь",
@@ -338,8 +337,8 @@ public:
 			"\x82 \xE3\xAD\xEB\xAD\xA8\xA8",            // "В унынии",
 			"\x82 \xE1\xAC\xEF\xE2\xA5\xAD\xA8\xA8",    // "В смятении",
 			"\x8F\xA0\xE0\xA0\xAB\xA8\xE7",             // "Паралич",
-			"\x81.\xE1\xAE\xA7\xAD\xA0\xAD\xA8\xEF",    // "Б.сознания",
-			"\x8C\xA5\xE0\xE2\xA2",                     // "Мертв",
+			"\x81. \xE1\xAE\xA7\xAD\xA0\xAD\xA8\xEF",    // "Б. сознания",
+			"\x8C\xF1\xE0\xE2\xA2",                     // "Мёртв",
 			"\x8A\xA0\xAC\xA5\xAD\xEC",                 // "Камень",
 			"\x93\xAD\xA8\xE7\xE2\xAE\xA6\xA5\xAD",     // "Уничтожен",
 			"\x95\xAE\xE0\xAE\xE8\xA5\xA5"              // "Хорошее"
@@ -350,18 +349,18 @@ public:
 	const char **CONDITION_NAMES_F() {
 		static const char *_conditionNamesF[] = {
 			"\x8F\xE0\xAE\xAA\xAB\xEF\xE2\xA8\xA5",         // "Проклятие",
-				"Heart Broken",                             // "Heart Broken",
+				"\x90\xA0\xA7\xA1\xA8\xE2\xAE \xE1\xA5\xE0\xA4\xE6\xA5",                             // "Разбито сердце",
 				"\x91\xAB\xA0\xA1\xAE\xE1\xE2\xEC",         // "Слабость",
 				"\x8E\xE2\xE0\xA0\xA2\xAB\xA5\xAD\xA8\xA5", // "Отравление",
 				"\x81\xAE\xAB\xA5\xA7\xAD\xEC",             // "Болезнь",
 				"\x81\xA5\xA7\xE3\xAC\xA8\xA5",             // "Безумие",
-				"\x82\xAB\xEE\xA1\xAB\xF1\xAD\xA0",         // "Влюблёна",
+				"\x82\xAB\xEE\xA1\xAB\xA5\xAD\xA0",         // "Влюблена",
 				"\x8D\xA0\xA2\xA5\xE1\xA5\xAB\xA5",         // "Навеселе",
 				"\x91\xAE\xAD",                             // "Сон",
 				"\x82 \xE3\xAD\xEB\xAD\xA8\xA8",            // "В унынии",
 				"\x82 \xE1\xAC\xEF\xE2\xA5\xAD\xA8\xA8",    // "В смятении",
 				"\x8F\xA0\xE0\xA0\xAB\xA8\xE7",             // "Паралич",
-				"\x81.\xE1\xAE\xA7\xAD\xA0\xAD\xA8\xEF",    // "Б.сознания",
+				"\x81. \xE1\xAE\xA7\xAD\xA0\xAD\xA8\xEF",    // "Б. сознания",
 				"\x8C\xA5\xE0\xE2\xA2\xA0",                 // "Мертва",
 				"\x8A\xA0\xAC\xA5\xAD\xEC",                 // "Камень",
 				"\x93\xAD\xA8\xE7\xE2\xAE\xA6\xA5\xAD\xA0", // "Уничтожена",
@@ -490,11 +489,11 @@ public:
 			   "\x1\t000\v000\x81\xA0\xAD\xAA \x8A\xE1\xA8\xAD\xA0\v015\n" // "\x1\t000\v000Банк Ксина\v015\n"
 			   "\x81\xA0\xAD\xAA\x3""l\n"								   // "Банк\x3""l\n"
 			   "\x87\xAE\xAB\x3""r\t000%s\x3""l\n"						   // "Зол\x3""r\t000%s\x3""l\n"
-			   "\x80\xAB\xAC\xA7\x3""r\t000%s\x3""c\n"					   // "Алмз\x3""r\t000%s\x3""c\n"
+			   "\x91\xAC\xE6\x3""r\t000%s\x3""c\n"					   // "Смц\x3""r\t000%s\x3""c\n"
 			   "\n"														   // "\n"
 			   "\x8E\xE2\xE0\xEF\xA4\x3""l\n"							   // "Отряд\x3""l\n"
 			   "\x87\xAE\xAB\x3""r\t000%s\x3""l\n"						   // "Зол\x3""r\t000%s\x3""l\n"
-			   "\x80\xAB\xAC\xA7\x3""r\t000%s";							   // "Алмз\x3""r\t000%s";
+			   "\x91\xAC\xE6\x3""r\t000%s";							   // "Смц\x3""r\t000%s";
 	}
 
 	const char *BLACKSMITH_TEXT() {
@@ -506,7 +505,7 @@ public:
 	}
 
 	const char *GUILD_NOT_MEMBER_TEXT() {
-		return "\n\x82\xEB \xA4\xAE\xAB\xA6\xAD\xEB \xA1\xEB\xE2\xEC \xE7\xAB\xA5\xAD\xAE\xAC \xA3\xA8\xAB\xEC\xA4\xA8\xA8, \xE7\xE2\xAE\xA1\xEB \xAF\xAE\xAA\xE3\xAF\xA0\xE2\xEC \xA7\xA0\xAA\xAB\xA8\xAD\xA0\xAD\xA8\xEF."; // "\nВы должны быть членом гильдии, чтобы покупать заклинания."
+		return "\n\n\x81\xA5\xA7 \xE7\xAB\xA5\xAD\xE1\xE2\xA2\xA0 \xA7\xA0\xAA\xAB\xA8\xAD\xA0\xAD\xA8\xEF \xAD\xA5 \xAF\xE0\xAE\xA4\xA0\xF1\xAC!"; // "\n\nБез членства заклинания не продаём!"
 	}
 
 	const char *GUILD_TEXT() {
@@ -549,24 +548,24 @@ public:
 	const char *TEMPLE_TEXT() {
 		return "\r\x3""c\v000\t000\x95\xE0\xA0\xAC"					   // "\r\x3""c\v000\t000Храм"
 			   "\t039\v027%s\x3""l\t000\v046"                          // "\t039\v027%s\x3""l\t000\v046"
-			   "\f37\x8B\fd\xA5\xE7\xA8\xE2\xEC\x3""r\t000%lu\x3""l\n" // "\f37Л\fdечить\x3""r\t000%lu\x3""l\n"
-			   "\f37\x84\fd\xA0\xE0\x3""r\t000%lu\x3""l\n"             // "\f37Д\fdар\x3""r\t000%lu\x3""l\n"
+			   "\f37\x8B\fd\xA5\xE7\xA8\xE2\xEC\x3""r\t000%u\x3""l\n" // "\f37Л\fdечить\x3""r\t000%u\x3""l\n"
+			   "\f37\x84\fd\xA0\xE0\x3""r\t000%u\x3""l\n"             // "\f37Д\fdар\x3""r\t000%u\x3""l\n"
 			   "\f37\x91\fd\xAD\x8F\xE0\xAE\xAA\xAB\x3""r\t000%s"      // "\f37С\fdнПрокл\x3""r\t000%s"
 			   "\x3""l\t000\v090\x87\xAE\xAB\x3""r\t000%s"             // "\x3""l\t000\v090Зол\x3""r\t000%s"
 			   "\x2\x3""c\v122\t040ESC\x1";                            // "\x2\x3""c\v122\t040ESC\x1";
 	}
 
 	const char *EXPERIENCE_FOR_LEVEL() {
-		return "%s\n\x8D\xE3\xA6\xAD\xAE %lu \xAE\xE7\xAA\xAE\xA2 \xAE\xAF\xEB\xE2\xA0 \xA4\xAB\xEF \xE3\xE0\xAE\xA2\xAD\xEF %u."; // "%s\nНужно %lu очков опыта для уровня %u."
+		return "%s\n\x8D\xE3\xA6\xAD\xAE %u \xAE\xE7\xAA\xAE\xA2 \xAE\xAF\xEB\xE2\xA0 \xA4\xAB\xEF \xE3\xE0\xAE\xA2\xAD\xEF %u."; // "%s\nНужно %u очков опыта для уровня %u."
 	}
 
 	const char *TRAINING_LEARNED_ALL() {
-		return "%s\n\x82\xEB \xE3\xA6\xA5 \xA7\xAD\xA0\xA5\xE2\xA5 \xA2\xE1\xF1, \xE7\xA5\xAC\xE3 \xAC\xEB \xAC\xAE\xA6\xA5\xAC \xA2\xA0\xE1 \xAD\xA0\xE3\xE7\xA8\xE2\xEC!"; // "%s\nВы уже знаете всё, чему мы можем вас научить!"
+		return "%s\n\x82\xEB \xE3\xA7\xAD\xA0\xAB\xA8 \xA2\xE1\xF1, \xE7\xA5\xAC\xE3 \xAC\xEB \xAC\xAE\xA3\xAB\xA8 \xA2\xA0\xE1 \xAD\xA0\xE3\xE7\xA8\xE2\xEC!"; // "%s\nВы узнали всё, чему мы могли вас научить!"
 	}
 
 	const char *ELIGIBLE_FOR_LEVEL() {
-		return "%s \xAC\xAE\xA6\xA5\xE2 \xAE\xA1\xE3\xE7\xA0\xE2\xEC\xE1\xEF \xA4\xAE \xE3\xE0\xAE\xA2\xAD\xEF %d.\x3" // "%s может обучаться до уровня %d.\x3""l\n"
-			   "l\n""\v081\x96\xA5\xAD\xA0\x3""r\t000%lu";                                                             // "\v081Цена\x3""r\t000%lu";
+		return "%s \xAC\xAE\xA6\xA5\xE2 \xAE\xA1\xE3\xE7\xA0\xE2\xEC\xE1\xEF \xA4\xAE \xE3\xE0\xAE\xA2\xAD\xEF %u.\x3" // "%s может обучаться до уровня %u.\x3""l\n"
+			   "l\n""\v081\x96\xA5\xAD\xA0\x3""r\t000%u";                                                             // "\v081Цена\x3""r\t000%u";
 	}
 
 	const char *TRAINING_TEXT() {
@@ -580,14 +579,14 @@ public:
 		return "\x3""c\v000\t000%s\x3""l\n"																					 // "\x3""c\v000\t000%s\x3""l\n"
 			   "\n"																											 // "\n"
 			   "\x87\xAE\xAB\x3""r\t000%s\x3""l\n"																			 // "Зол\x3""r\t000%s\x3""l\n"
-			   "\x80\xAB\xAC\xA7\x3""r\t000%s\x2\x3""c\v096\t013\f37\x80\fd\xAB\xAC\xA7\t035\f37\x87\fd\xAE\xAB\t067ESC\x1"; // "Алмз\x3""r\t000%s\x2\x3""c\v096\t013\f37А\fdлмз\t035\f37З\fdол\t067ESC\x1";
+			   "\x91\xAC\xE6\x3""r\t000%s\x2\x3""c\v096\t013\f37\x91\fd\xAC\xE6\t035\f37\x87\fd\xAE\xAB\t067ESC\x1"; // "Смц\x3""r\t000%s\x2\x3""c\v096\t013\f37С\fdмц\t035\f37З\fdол\t067ESC\x1";
 	}
 
 	const char *GOLD_GEMS_2() {
 		return "\t000\v000\x3""c%s\x3""l\n"										 // "\t000\v000\x3""c%s\x3""l\n"
 			   "\n"                                                              // "\n"
 			   "\x4""077\x87\xAE\xAB\x3""r\t000%s\x3""l\n"                       // "\x4""077Зол\x3""r\t000%s\x3""l\n"
-			   "\x4""077\x80\xAB\xAC\xA7\x3""r\t000%s\x3""l\t000\v051\x4""077\n" // "\x4""077Алмз\x3""r\t000%s\x3""l\t000\v051\x4""077\n"
+			   "\x4""077\x91\xAC\xE6\x3""r\t000%s\x3""l\t000\v051\x4""077\n" // "\x4""077Смц\x3""r\t000%s\x3""l\t000\v051\x4""077\n"
 			   "\x4""077";                                                       // "\x4""077";
 	}
 
@@ -615,7 +614,7 @@ public:
 	}
 
 	const char **CONSUMABLE_NAMES() {
-		static const char *_consumableNames[] = { "\x87\xAE\xAB\xAE\xE2\xAE", "\x80\xAB\xAC\xA0\xA7\xEB", "\x8F\xA8\xE9\xA0", "\x91\xAE\xE1\xE2\xAE\xEF\xAD\xA8\xA5" }; // "Золото", "Алмазы", "Пища", "Состояние"
+		static const char *_consumableNames[] = { "\x87\xAE\xAB\xAE\xE2\xAE", "\x91\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xEB", "\x8F\xA8\xE9\xA0", "\x91\xAE\xE1\xE2\xAE\xEF\xAD\xA8\xA5" }; // "Золото", "Самоцветы", "Пища", "Состояние"
 		return _consumableNames;
 	}
 
@@ -625,7 +624,7 @@ public:
 	}
 
 	const char **CONSUMABLE_GEM_FORMS() {
-		static const char *_consumableGemForms[] = { "\x80\xAB\xAC\xA0\xA7\xAE\xA2" }; // "Алмазов"
+		static const char *_consumableGemForms[] = { "\x91\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xAE\xA2" }; // "Самоцветов"
 		return _consumableGemForms;
 	}
 
@@ -659,18 +658,18 @@ public:
 	}
 
 	const char *SPELLS_LEARNED_ALL() {
-		return "\x82\xEB \xE3\xA6\xA5 \xA7\xAD\xA0\xA5\xE2\xA5 \xA2\xE1\xF1,\n"		// "Вы уже знаете всё,\n"
-			   "\t010\xE7\xA5\xAC\xE3 \xAC\xEB \xAC\xAE\xA6\xA5\xAC \xA2\xA0\xE1\n" // "\t010чему мы можем вас\n"
-			   "\t010\xAD\xA0\xE3\xE7\xA8\xE2\xEC!\n"                               // "\t010научить!\n"
-			   "\n"                                                                 // "\n"
-			   "\n"                                                                 // "\n"
-			   "\n"                                                                 // "\n"
-			   "\n"                                                                 // "\n"
-			   "\n"                                                                 // "\n"
-			   "\n"                                                                 // "\n"
-			   "\n"                                                                 // "\n"
-			   "\n"                                                                 // "\n"
-			   "\n";                                                                // "\n";
+		return "\x82\xEB \xE3\xA7\xAD\xA0\xAB\xA8 \xA2\xE1\xF1, \xE7\xA5\xAC\xE3 \xAC\xEB\n" // "Вы узнали всё, чему мы\n"
+			   "\t010\xAC\xAE\xA3\xAB\xA8 \xA2\xA0\xE1 \xAD\xA0\xE3\xE7\xA8\xE2\xEC!\n" // "\t010могли вас научить!\n"
+			   "\n" // "\n"
+			   "\n" // "\n"
+			   "\n" // "\n"
+			   "\n" // "\n"
+			   "\n" // "\n"
+			   "\n" // "\n"
+			   "\n" // "\n"
+			   "\n" // "\n"
+			   "\n" // "\n"
+			   "\n"; // "\n"
 	}
 
 	const char *SPELLS_FOR() {
@@ -741,7 +740,7 @@ public:
 	}
 
 	const char *CLAIRVOYANCE_TEXT() {
-		return "%c%s\x9F\xE1\xAD\xAE\xA2\xA8\xA4\xA5\xAD\xA8\xA5%s"; // "%c%sЯсновидение%s"
+		return "%c%s\x9F\xE1\xAD\xAE\xA2\xA8\xA4\xA5\xAD\xEC\xA5%s"; // "%c%sЯсновиденье%s"
 	}
 
 	const char *LEVITATE_TEXT() {
@@ -763,11 +762,11 @@ public:
 	}
 
 	const char *WORLD_GAME_TEXT() {
-		return "World";
+		return "\x8C\xA8\xE0"; // "Мир"
 	}
 
 	const char *DARKSIDE_GAME_TEXT() {
-		return "Darkside";
+		return "\x91\xE3\xAC\xA5\xE0\xAA\xA8"; // "Сумерки"
 	}
 
 	const char *CLOUDS_GAME_TEXT() {
@@ -789,11 +788,11 @@ public:
 	const char *CHARACTER_DETAILS() {
 		return "\x3""l\v041\t196%s\t000\v002%s : %s %s %s"
 			   "\x3""r\t053\v028\f%02u%u\fd\t103\f%02u%u\fd"
-			   "\x3""l\t131\f%02u%d\fd\t196\f15%lu\fd\x3""r"
+			   "\x3""l\t131\f%02u%d\fd\t196\f15%u\fd\x3""r"
 			   "\t053\v051\f%02u%u\fd\t103\f%02u%u\fd"
-			   "\x3""l\t131\f%02u%u\fd\t196\f15%lu\fd"
+			   "\x3""l\t131\f%02u%u\fd\t196\f15%u\fd"
 			   "\x3""r\t053\v074\f%02u%u\fd\t103\f%02u%u\fd"
-			   "\x3""l\t131\f15%u\fd\t196\f15%lu\fd"
+			   "\x3""l\t131\f15%u\fd\t196\f15%u\fd"
 			   "\x3""r\t053\v097\f%02u%u\fd\t103\f%02u%u\fd"
 			   "\x3""l\t131\f15%u\fd\t196\f15%u %s\fd"
 			   "\x3""r\t053\v120\f%02u%u\fd\t103\f%02u%u\fd"
@@ -817,33 +816,33 @@ public:
 	const char *CHARACTER_TEMPLATE() {
 		return "\x1\f00\r\x3""l\t029\v018\x91\xA8\xAB\t080\x8C\xE2\xAA\t131\x87\xA4\xAE\xE0\t196\x8E\xAF\xEB\xE2"						// "\x1\f00\r\x3""l\t029\v018Сил\t080Мтк\t131Здор\t196Опыт"
 			   "\t029\v041\x88\xAD\xE2\t080\x93\xA4\xE7\t131\x8E\x8C\t029\v064\x84\xE3\xE5\t080\x82\xA7\xE0"                            // "\t029\v041Инт\t080Удч\t131ОМ\t029\v064Дух\t080Взр"
-			   "\t131\x93\xE1\xE2\t196\x80\xAB\xAC\xA0\xA7\xEB\t029\v087\x91\xAB\xA6\t080\x93\xE0\xA2\t131\x8D\xA2\xAA"                 // "\t131Уст\t196Алмазы\t029\v087Слж\t080Урв\t131Нвк"
+			   "\t131\x93\xE1\xE2\t196\x91\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xEB\t029\v087\x91\xAB\xA6\t080\x93\xE0\xA2\t131\x8D\xA2\xAA"                 // "\t131Уст\t196Самоцветы\t029\v087Слж\t080Урв\t131Нвк"
 			   "\t196\x8F\xA8\xE9\xA0\t029\v110\x91\xAA\xE0\t080\x8A\x87\t131\x8D\xA0\xA3\xE0\t196\x91\xAE\xE1\xE2\xAE\xEF\xAD\xA8\xA5" // "\t196Пища\t029\v110Скр\t080КЗ\t131Нагр\t196Состояние"
 			   "\x3""c\t290\v025\f37\x82\fd\xA5\xE9\xA8\t290\v057\f37\x81"                                                              // "\x3""c\t290\v025\f37В\fdещи\t290\v057\f37Б"
-			   "\fd\xE1\xE2\xE0\t290\v089\f37\x91\fd\xAC\xA5\xAD\t290\v121\x82\xEB\xE5\xAE\xA4\x3""l%s";                                // "\fdстр\t290\v089\f37С\fdмен\t290\v121Выход\x3""l%s";
+			   "\fd\xE1\xE2\xE0\t290\v089\f37\x91\fd\xAC\xA5\xAD\t287\v121\x82\xEB\xE5\xAE\xA4\x3""l%s";                                // "\fdстр\t290\v089\f37С\fdмен\t287\v121Выход\x3""l%s";
 	}
 
 	const char *EXCHANGING_IN_COMBAT() {
-		return "\x3""c\v007\t000\x82\xAE \xA2\xE0\xA5\xAC\xEF \xA1\xA8\xE2\xA2\xEB \xA7\xA0\xAF\xE0\xA5\xE9\xA5\xAD\xAE \xAC\xA5\xAD\xEF\xE2\xEC\xE1\xEF \xAC\xA5\xE1\xE2\xA0\xAC\xA8!"; // "\x3""c\v007\t000Во время битвы запрещено меняться местами!"
+		return "\x3""c\v007\t000\x82\xAE \xA2\xE0\xA5\xAC\xEF \xA1\xAE\xEF \xA7\xA0\xAF\xE0\xA5\xE9\xA5\xAD\xAE \xAC\xA5\xAD\xEF\xE2\xEC\xE1\xEF \xAC\xA5\xE1\xE2\xA0\xAC\xA8!"; // "\x3""c\v007\t000Во время боя запрещено меняться местами!"
 	}
 
 	const char *CURRENT_MAXIMUM_RATING_TEXT() {
 		return "\x2\x3""c%s\n"												   // "\x2\x3""c%s\n"
 			   "\x91\xA5\xA9\xE7\xA0\xE1 / \x8C\xA0\xAA\xE1\xA8\xAC\xE3\xAC\n" // "Сейчас / Максимум\n"
-			   "\x3" "r\t054%lu\x3""l\t058/ %lu\n"                             // "\x3""r\t054%lu\x3""l\t058/ %lu\n"
+			   "\x3" "r\t054%u\x3""l\t058/ %u\n"                             // "\x3""r\t054%u\x3""l\t058/ %u\n"
 			   "\x3""c\x90\xA0\xAD\xA3: %s\x1";                                // "\x3""cРанг: %s\x1";
 	}
 
 	const char *CURRENT_MAXIMUM_TEXT() {
 		return "\x2\x3""c%s\n"                                                 // "\x2\x3""c%s\n"
 			   "\x91\xA5\xA9\xE7\xA0\xE1 / \x8C\xA0\xAA\xE1\xA8\xAC\xE3\xAC\n" // "Сейчас / Максимум\n"
-			   "\x3""r\t054%d\x3""l\t058/ %lu";                                // "\x3""r\t054%d\x3""l\t058/ %lu";
+			   "\x3""r\t054%u\x3""l\t058/ %u";                                // "\x3""r\t054%u\x3""l\t058/ %u";
 	}
 
 	const char **RATING_TEXT() {
 		static const char *_ratingText[] = {
-			"\x8D\xA5\xE2", "\x8C\xA8\xA7\xA5\xE0\xAD\xEB\xA9", "\x86\xA0\xAB\xAA\xA8\xA9", "\x8E\xE7.\xAD\xA8\xA7\xAA\xA8\xA9", "\x8D\xA8\xA7\xAA\xA8\xA9", "\x91\xE0\xA5\xA4\xAD\xA8\xA9", "\x95\xAE\xE0\xAE\xE8\xA8\xA9",											// "Нет", "Мизерный", "Жалкий", "Оч.низкий", "Низкий", "Средний", "Хороший",
-			"\x8E\xE2\xAB\xA8\xE7\xAD\xEB\xA9", "\x82\xEB\xE1\xAE\xAA\xA8\xA9", "\x82\xEB\xE1\xAE\xE7\xA5\xAD\xAD\xEB\xA9", "\x81\xAE\xAB\xEC\xE8\xAE\xA9", "\x8E\xA3\xE0\xAE\xAC\xAD\xEB\xA9", "\x93\xA4\xA8\xA2\xA8\xE2\xA5\xAB\xEC\xAD\xEB\xA9",                     // "Отличный", "Высокий", "Высоченный", "Большой", "Огромный", "Удивительный",
+			"\x8D\xA5\xE2", "\x8C\xA8\xA7\xA5\xE0\xAD\xEB\xA9", "\x86\xA0\xAB\xAA\xA8\xA9", "\x8E\xE7. \xAD\xA8\xA7\xAA\xA8\xA9", "\x8D\xA8\xA7\xAA\xA8\xA9", "\x91\xE0\xA5\xA4\xAD\xA8\xA9", "\x95\xAE\xE0\xAE\xE8\xA8\xA9",											// "Нет", "Мизерный", "Жалкий", "Оч. низкий", "Низкий", "Средний", "Хороший",
+			"\x8E\xE7. \xE5\xAE\xE0\xAE\xE8\xA8\xA9", "\x82\xEB\xE1\xAE\xAA\xA8\xA9", "\x8E\xE7. \xA2\xEB\xE1\xAE\xAA\xA8\xA9", "\x81\xAE\xAB\xEC\xE8\xAE\xA9", "\x8E\xA3\xE0\xAE\xAC\xAD\xEB\xA9", "\x93\xA4\xA8\xA2\xA8\xE2\xA5\xAB\xEC\xAD\xEB\xA9",                     // "Оч. хороший", "Высокий", "Оч. высокий", "Большой", "Огромный", "Удивительный",
 			"\x8D\xA5\xA2\xA5\xE0\xAE\xEF\xE2\xAD\xEB\xA9", "\x83\xA8\xA3\xA0\xAD\xE2\xE1\xAA\xA8\xA9", "\x94\xA0\xAD\xE2\xA0\xE1\xE2\xA8\xE7\xAD\xEB\xA9", "\x88\xA7\xE3\xAC\xA8\xE2\xA5\xAB\xEC\xAD\xEB\xA9", "\x8F\xAE\xE0\xA0\xA7\xA8\xE2\xA5\xAB\xEC\xAD\xEB\xA9", // "Невероятный", "Гигантский", "Фантастичный", "Изумительный", "Поразительный",
 			"\x83\xE0\xA0\xAD\xA4\xA8\xAE\xA7\xAD\xEB\xA9", "\x83\xE0\xAE\xAC\xA0\xA4\xAD\xEB\xA9", "\x8A\xAE\xAB\xAE\xE1\xE1\xA0\xAB\xEC\xAD\xEB\xA9", "\x8F\xAE\xE2\xE0\xEF\xE1\xA0\xEE\xE9\xA8\xA9", "\x97\xE3\xA4\xAE\xA2\xA8\xE9\xAD\xEB\xA9",                     // "Грандиозный", "Громадный", "Колоссальный", "Потрясающий", "Чудовищный",
 			"\x82\xEB\xE1\xAE\xE7\xA0\xA9\xE8\xA8\xA9"                                                                                                                                                                                                                  // "Высочайший"
@@ -857,10 +856,10 @@ public:
 	}
 
 	const char *AGE_TEXT() {
-		return "\x2\x3""c%s\n"														   // "\x2\x3""c%s\n"
-			   "\x92\xA5\xAA\xE3\xE9\xA8\xA9 / \x8D\xA0\xE1\xE2\xAE\xEF\xE9\xA8\xA9\n" // "Текущий / Настоящий\n"
-			   "\x3""r\t057%u\x3""l\t061/ %u\n"                                        // "\x3""r\t057%u\x3""l\t061/ %u\n"
-			   "\x3""c%s: %u / %u\x1";                             // "\x3""cРодил%s: %u / %u\x1";
+		return "\x2\x3""c%s\n" // "\x2\x3""c%s\n"
+			   "\x92\xA5\xAA\xE3\xE9\xA8\xA9 / \x90\xA5\xA0\xAB\xEC\xAD\xEB\xA9\n" // "Текущий / Реальный\n"
+			   "\x3r\t057%u\x3l\t061/ %u\n" // "\x3r\t057%u\x3l\t061/ %u\n"
+			   "\x3""c%s: %u / %u\x1"; // "\x3""c%s: %u / %u\x1"
 	}
 
 	const char *LEVEL_TEXT() {
@@ -886,7 +885,7 @@ public:
 
 	const char *EXPERIENCE_TEXT() {
 		return "\x2\x3""c%s\x3""l\n"									 // "\x2\x3""c%s\x3""l\n"
-			   "\t005\x92\xA5\xAA\xE3\xE9\xA8\xA9:\t070%lu\n"            // "\t005Текущий:\t070%lu\n"
+			   "\t005\x92\xA5\xAA\xE3\xE9\xA8\xA9:\t070%u\n"            // "\t005Текущий:\t070%u\n"
 			   "\t005\x91\xAB. \xE3\xE0\xAE\xA2\xA5\xAD\xEC:\t070%s\x1"; // "\t005Сл. уровень:\t070%s\x1";
 	}
 
@@ -896,8 +895,8 @@ public:
 
 	const char *IN_PARTY_IN_BANK() {
 		return "\x2\x3""c%s\n"							 // "\x2\x3""c%s\n"
-			   "%lu \xE1 \xE1\xAE\xA1\xAE\xA9\n"         // "%lu с собой\n"
-			   "%lu \xA2 \xA1\xA0\xAD\xAA\xA5\x1\x3""l"; // "%lu в банке\x1\x3""l";
+			   "%u \xE1 \xE1\xAE\xA1\xAE\xA9\n"         // "%u с собой\n"
+			   "%u \xA2 \xA1\xA0\xAD\xAA\xA5\x1\x3""l"; // "%u в банке\x1\x3""l";
 	}
 
 	const char **FOOD_ON_HAND() {
@@ -922,12 +921,7 @@ public:
 	}
 
 	const char *QUICK_REFERENCE() {
-		return "\r\x3""c\x81\xEB\xE1\xE2\xE0\xA0\xEF c\xAF\xE0\xA0\xA2\xAA\xA0\v012\x3""l"						 // "\r\x3""cБыстрая cправка\v012\x3""l"
-			   "\t007#\t027\x88\xAC\xEF\t110\x8A\xAB\xE1\t147\x93\xE0\xA2\t174\x87\xA4\xAE\xE0"                  // "\t007#\t027Имя\t110Клс\t147Урв\t174Здор"
-			   "\t214\x8E\x8C\t242\x8A\x87\t270\x91\xAE\xE1\xE2"                                                 // "\t214ОМ\t242КЗ\t270Сост"
-			   "%s%s%s%s%s%s%s%s"                                                                                // "%s%s%s%s%s%s%s%s"
-			   "\v110\t064\x3""c\x87\xAE\xAB\xAE\xE2\xAE\t144\x80\xAB\xAC\xA0\xA7\xEB\t224\x8F\xA8\xE9\xA0\v119" // "\v110\t064\x3""cЗолото\t144Алмазы\t224Пища\v119"
-			   "\t064\f15%lu\t144%lu\t224%u %s\fd";                                                              //"\t064\f15%lu\t144%lu\t224%u %s\fd";
+		return "\r\x3""c\x81\xEB\xE1\xE2\xE0\xA0\xEF c\xAF\xE0\xA0\xA2\xAA\xA0\v012\x3l\t007#\t027\x88\xAC\xEF\t110\x8A\xAB\xE1\t146\x93\xE0\xA2\t171\x87\xA4\xAE\xE0\t208\x8E\x8C\t247\x8A\x87\t270\x91\xAE\xE1\xE2%s%s%s%s%s%s%s%s\v110\t064\x3""c\x87\xAE\xAB\xAE\xE2\xAE\t144\x91\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xEB\t224\x8F\xA8\xE9\xA0\v119\t064\f15%u\t144%u\t224%u %s\fd"; // "\r\x3""cБыстрая cправка\v012\x3l\t007#\t027Имя\t110Клс\t146Урв\t171Здор\t208ОМ\t247КЗ\t270Сост%s%s%s%s%s%s%s%s\v110\t064\x3""cЗолото\t144Самоцветы\t224Пища\v119\t064\f15%u\t144%u\t224%u %s\fd"
 	}
 
 	const char *ITEMS_DIALOG_TEXT1() {
@@ -1010,8 +1004,8 @@ public:
 
 	const char **BONUS_NAMES() {
 		static const char *_bonusNames[] = {
-			"", "\x93\xA1\xA8\xA9\xE6\xEB \xA4\xE0\xA0\xAA\xAE\xAD\xAE\xA2", "\x88\xA7\xA3\xAE\xAD\xEF\xEE\xE9\xA5\xA3\xAE \xAC\xF1\xE0\xE2\xA2\xEB\xE5", "\x8A\xE0\xE3\xE8\xA8\xE2\xA5\xAB\xEF \xA3\xAE\xAB\xA5\xAC\xAE\xA2", // "", "Убийцы драконов", "Изгоняющего мёртвых", "Крушителя големов",
-			"\x84\xA0\xA2\xA8\xE2\xA5\xAB\xEF \xAD\xA0\xE1\xA5\xAA\xAE\xAC\xEB\xE5", "\x93\xA1\xA8\xA9\xE6\xEB \xAC\xAE\xAD\xE1\xE2\xE0\xAE\xA2", "\x93\xA1\xA8\xA9\xE6\xEB \xA7\xA2\xA5\xE0\xA5\xA9"                          // "Давителя насекомых", "Убийцы монстров", "Убийцы зверей"
+			"", "\x93\xA1\xA8\xA9\xE6\xEB \xA4\xE0\xA0\xAA\xAE\xAD\xAE\xA2", "\xA8\xA7\xA3\xAE\xAD\xEF\xEE\xE9\xA5\xA3\xAE \xAC\xF1\xE0\xE2\xA2\xEB\xE5", "\x8A\xE0\xE3\xE8\xA8\xE2\xA5\xAB\xEF \xA3\xAE\xAB\xA5\xAC\xAE\xA2", // "", "Убийцы драконов", "изгоняющего мёртвых", "Крушителя големов",
+			"\xA4\xA0\xA2\xA8\xE2\xA5\xAB\xEF \xAD\xA0\xE1\xA5\xAA\xAE\xAC\xEB\xE5", "\x93\xA1\xA8\xA9\xE6\xEB \xAC\xAE\xAD\xE1\xE2\xE0\xAE\xA2", "\x93\xA1\xA8\xA9\xE6\xEB \xA7\xA2\xA5\xE0\xA5\xA9"                          // "давителя насекомых", "Убийцы монстров", "Убийцы зверей"
 		};
 		return _bonusNames;
 	}
@@ -1024,7 +1018,7 @@ public:
 			"\xA1\xA5\xE0\xA4\xEB\xE8 ", "\xA3\xAB\xA5\xE4\xA0 ", "\xA0\xAB\xA5\xA1\xA0\xE0\xA4\xA0 ", "\xAF\xA8\xAA\xA0 ", "\xE4\xAB\xA0\xAC\xA1\xA5\xE0\xA3 ", "\xE2\xE0\xA5\xA7\xE3\xA1\xA5\xE6 ",      // "бердыш ", "глефа ", "алебарда ", "пика ", "фламберг ", "трезубец ",
 			"\xAF\xAE\xE1\xAE\xE5 ", "\xA1\xAE\xA5\xA2\xAE\xA9 \xAC\xAE\xAB\xAE\xE2 ", "\xAD\xA0\xA3\xA8\xAD\xA0\xE2\xA0 ", "\xA1\xAE\xA5\xA2\xAE\xA9 \xE2\xAE\xAF\xAE\xE0 ", "\xE1\xA5\xAA\xA8\xE0\xA0 ", // "посох ", "боевой молот ", "нагината ", "боевой топор ", "секира ",
 			"\xE2\xAE\xAF\xAE\xE0 \xAF\xA0\xAB\xA0\xE7\xA0 ", "\xAB\xE3\xAA ", "\xA1\xAE\xAB\xEC\xE8\xAE\xA9 \xAB\xE3\xAA ", "\xA0\xE0\xA1\xA0\xAB\xA5\xE2 ", "\xAF\xE0\xA0\xE9\xA0 ",                     // "топор палача ", "лук ", "большой лук ", "арбалет ", "праща ",
-			"\x8C\xA5\xE7 - \xE3\xA1\xA8\xA9\xE6\xA0 \x8A\xE1\xA8\xAD\xA0 ",                                                                                                                               // "Меч - убийца Ксина ",
+			"\x8C\xA5\xE7-\xE3\xA1\xA8\xA9\xE6\xA0 \x8A\xE1\xA8\xAD\xA0 ",                                                                                                                               // "Меч-убийца Ксина ",
 			"Elder LongSword ", "Elder Dagger ", "Elder Mace ", "Elder Spear ",                                                                                                                            // "Elder LongSword ", "Elder Dagger ", "Elder Mace ", "Elder Spear ",
 			"Elder Staff ", "Elder LongBow "                                                                                                                                                               // "Elder Staff ", "Elder LongBow "
 		};
@@ -1061,14 +1055,14 @@ public:
 	const char **SPECIAL_NAMES() {
 		static const char *_specialNames[] = {
 			nullptr, "\xE1\xA2\xA5\xE2\xA0", "\xAF\xE0\xAE\xA1\xE3\xA6\xA4\xA5\xAD\xA8\xEF", "\xA2\xAE\xAB\xE8\xA5\xA1\xAD\xEB\xE5 \xE1\xE2\xE0\xA5\xAB", "\xAF\xA5\xE0\xA2\xAE\xA9 \xAF\xAE\xAC\xAE\xE9\xA8",														  // nullptr, "света", "пробуждения", "волшебных стрел", "первой помощи",
-			"\xAA\xE3\xAB\xA0\xAA\xAE\xA2", "\xED\xAD\xA5\xE0\xA3\xA5\xE2\xA8\xE7\xA5\xE1\xAA\xAE\xA3\xAE \xA2\xA7\xE0\xEB\xA2\xA0", "\xE3\xE1\xEB\xAF\xAB\xA5\xAD\xA8\xEF", "\xAB\xA5\xE7\xA5\xAD\xA8\xEF \xE1\xAB\xA0\xA1\xAE\xE1\xE2\xA8",                         // "кулаков", "энергетического взрыва", "усыпления", "лечения слабости",
+			"\xAA\xE3\xAB\xA0\xAA\xAE\xA2", "\xED\xAD\xA5\xE0\xA3\xA5\xE2\xA8\xE7\xA5\xE1\xAA\xAE\xA3\xAE \xA2\xA7\xE0\xEB\xA2\xA0", "\xE1\xAD\xA0", "\xAB\xA5\xE7\xA5\xAD\xA8\xEF \xE1\xAB\xA0\xA1\xAE\xE1\xE2\xA8",                         // "кулаков", "энергетического взрыва", "сна", "лечения слабости",
 			"\xAB\xA5\xE7\xA5\xAD\xA8\xEF", "\xA8\xE1\xAA\xE0", "\xE8\xE0\xA0\xAF\xAD\xA5\xAB\xA8", "\xE0\xA5\xAF\xA5\xAB\xAB\xA5\xAD\xE2\xA0", "\xEF\xA4\xAE\xA2\xA8\xE2\xEB\xE5 \xAE\xA1\xAB\xA0\xAA\xAE\xA2",                                                      // "лечения", "искр", "шрапнели", "репеллента", "ядовитых облаков",
 			"\xA7\xA0\xE9\xA8\xE2\xEB \xAE\xE2 \xE1\xE2\xA8\xE5\xA8\xA9", "\xA1\xAE\xAB\xA8", "\xAF\xE0\xEB\xA6\xAA\xAE\xA2", "\xAA\xAE\xAD\xE2\xE0\xAE\xAB\xEF \xAD\xA0\xA4 \xAC\xAE\xAD\xE1\xE2\xE0\xA0\xAC\xA8",                                                   // "защиты от стихий", "боли", "прыжков", "контроля над монстрами",
 			"\xEF\xE1\xAD\xAE\xA2\xA8\xA4\xA5\xAD\xA8\xEF", "\xA8\xA7\xA3\xAD\xA0\xAD\xA8\xEF \xAD\xA5\xA6\xA8\xE2\xA8", "\xAB\xA5\xA2\xA8\xE2\xA0\xE6\xA8\xA8", "\xA2\xAE\xAB\xE8\xA5\xA1\xAD\xAE\xA3\xAE \xA3\xAB\xA0\xA7\xA0",                                     // "ясновидения", "изгнания нежити", "левитации", "волшебного глаза",
 			"\xA1\xAB\xA0\xA3\xAE\xE1\xAB\xAE\xA2\xA5\xAD\xA8\xEF", "\xAE\xAF\xAE\xA7\xAD\xA0\xAD\xA8\xEF \xAC\xAE\xAD\xE1\xE2\xE0\xAE\xA2", "\xAC\xAE\xAB\xAD\xA8\xA9", "\xE1\xA2\xEF\xE2\xEB\xE5 \xA4\xA0\xE0\xAE\xA2", "\xA8\xE1\xE6\xA5\xAB\xA5\xAD\xA8\xEF",     // "благословения", "опознания монстров", "молний", "святых даров", "исцеления",
 			"\xAF\xE0\xA8\xE0\xAE\xA4\xAD\xAE\xA3\xAE \xAB\xA5\xE7\xA5\xAD\xA8\xEF", "\xAC\xA0\xEF\xAA\xAE\xA2", "\xE9\xA8\xE2\xA0", "\xAC\xE3\xA6\xA5\xE1\xE2\xA2\xA0", "\xA3\xA8\xAF\xAD\xAE\xA7\xA0",                                                              // "природного лечения", "маяков", "щита", "мужества", "гипноза",
 			"\xE5\xAE\xA6\xA4\xA5\xAD\xA8\xEF \xAF\xAE \xA2\xAE\xA4\xA5", "\xAE\xA1\xA6\xA8\xA3\xA0\xEE\xE9\xA5\xA3\xAE \xE5\xAE\xAB\xAE\xA4\xA0", "\xAF\xAE\xA8\xE1\xAA\xA0 \xAC\xAE\xAD\xE1\xE2\xE0\xAE\xA2",                                                       // "хождения по воде", "обжигающего холода", "поиска монстров",
-			"\xAE\xA3\xAD\xA5\xAD\xAD\xEB\xE5 \xE8\xA0\xE0\xAE\xA2", "\xAB\xE3\xE7\xA5\xA9 \xE5\xAE\xAB\xAE\xA4\xA0", "\xAF\xE0\xAE\xE2\xA8\xA2\xAE\xEF\xA4\xA8\xEF", "\xE0\xA0\xE1\xAF\xEB\xAB\xA5\xAD\xA8\xEF \xAA\xA8\xE1\xAB\xAE\xE2\xEB",                        // "огненных шаров", "лучей холода", "противоядия", "распыления кислоты",
+			"\xAE\xA3\xAD\xA5\xAD\xAD\xEB\xE5 \xE8\xA0\xE0\xAE\xA2", "\xAB\xE3\xE7\xA5\xA9 \xE5\xAE\xAB\xAE\xA4\xA0", "\xAF\xE0\xAE\xE2\xA8\xA2\xAE\xEF\xA4\xA8\xEF", "\xA2\xE1\xAF\xAB\xA5\xE1\xAA\xA0 \xAA\xA8\xE1\xAB\xAE\xE2\xEB",                        // "огненных шаров", "лучей холода", "противоядия", "всплеска кислоты",
 			"\xA2\xE0\xA5\xAC\xA5\xAD\xAD\xAE\xA3\xAE \xA8\xE1\xAA\xA0\xA6\xA5\xAD\xA8\xEF", "\xE3\xE1\xEB\xAF\xAB\xA5\xAD\xA8\xEF \xA4\xE0\xA0\xAA\xAE\xAD\xAE\xA2", "\xA2\xA0\xAA\xE6\xA8\xAD\xA0\xE6\xA8\xA8", "\xE2\xA5\xAB\xA5\xAF\xAE\xE0\xE2\xA0\xE6\xA8\xA8", // "временного искажения", "усыпления драконов", "вакцинации", "телепортации",
 			"\xE1\xAC\xA5\xE0\xE2\xA8", "\xE1\xA2\xAE\xA1\xAE\xA4\xAD\xAE\xA3\xAE \xA4\xA2\xA8\xA6\xA5\xAD\xA8\xEF", "\xAE\xE1\xE2\xA0\xAD\xAE\xA2\xAA\xA8 \xA3\xAE\xAB\xA5\xAC\xA0", "\xEF\xA4\xAE\xA2\xA8\xE2\xEB\xE5 \xA7\xA0\xAB\xAF\xAE\xA2",                    // "смерти", "свободного движения", "остановки голема", "ядовитых залпов",
 			"\xE1\xAC\xA5\xE0\xE2\xA5\xAB\xEC\xAD\xAE\xA3\xAE \xE0\xAE\xEF", "\xE3\xA1\xA5\xA6\xA8\xE9\xA0", "\xA4\xAD\xEF \xA7\xA0\xE9\xA8\xE2\xEB", "\xA4\xAD\xEF \xAC\xA0\xA3\xA8\xA8", "\xAF\xA8\xE0\xA0",                                                        // "смертельного роя", "убежища", "дня защиты", "дня магии", "пира",
@@ -1092,28 +1086,28 @@ public:
 	const char **ATTRIBUTE_NAMES() {
 		static const char *_attributeNames[] = {
 			"\x91\xA8\xAB\xA0", "\x88\xAD\xE2\xA5\xAB\xAB\xA5\xAA\xE2", "\x91\xA8\xAB\xA0 \xA4\xE3\xE5\xA0", "\x91\xAA\xAE\xE0\xAE\xE1\xE2\xEC", "\x8C\xA5\xE2\xAA\xAE\xE1\xE2\xEC", "\x93\xA4\xA0\xE7\xA0", // "Сила", "Интеллект", "Сила духа", "Скорость", "Меткость", "Удача",
-			"\x87\xA4\xAE\xE0\xAE\xA2\xEC\xA5", "\x8E\xE7\xAA\xA8 \xAC\xA0\xA3\xA8\xA8", "\x8A\xAB\xA0\xE1\xE1 \xA7\xA0\xE9\xA8\xE2\xEB", "\x82\xAE\xE0\xAE\xA2\xE1\xE2\xA2\xAE"                             // "Здоровье", "Очки магии", "Класс защиты", "Воровство"
+			"\x87\xA4\xAE\xE0\xAE\xA2\xEC\xA5", "\x8E\xE7\xAA\xAE\xA2 \xAC\xA0\xA3\xA8\xA8", "\x8A\xAB\xA0\xE1\xE1 \xA7\xA0\xE9\xA8\xE2\xEB", "\x82\xAE\xE0\xAE\xA2\xE1\xE2\xA2\xAE"                             // "Здоровье", "Очков магии", "Класс защиты", "Воровство"
 		};
 		return _attributeNames;
 	}
 
 	const char **EFFECTIVENESS_NAMES() {
 		static const char *_effectivenessNames[] = {
-			nullptr, "\x84\xE0\xA0\xAA\xAE\xAD\xAE\xA2", "\x8C\xF1\xE0\xE2\xA2\xEB\xE5", "\x83\xAE\xAB\xA5\xAC\xAE\xA2", "\x8D\xA0\xE1\xA5\xAA\xAE\xAC\xEB\xE5", "\x8C\xAE\xAD\xE1\xE2\xE0\xAE\xA2", "\x87\xA2\xA5\xE0\xA5\xA9" // nullptr, "Драконов", "Мёртвых", "Големов", "Насекомых", "Монстров", "Зверей"
+			nullptr, "\xA4\xE0\xA0\xAA\xAE\xAD\xAE\xA2", "\xAC\xF1\xE0\xE2\xA2\xEB\xE5", "\xA3\xAE\xAB\xA5\xAC\xAE\xA2", "\xAD\xA0\xE1\xA5\xAA\xAE\xAC\xEB\xE5", "\xAC\xAE\xAD\xE1\xE2\xE0\xAE\xA2", "\xA7\xA2\xA5\xE0\xA5\xA9" // nullptr, "драконов", "мёртвых", "големов", "насекомых", "монстров", "зверей"
 		};
 		return _effectivenessNames;
 	}
 
 	const char **QUEST_ITEM_NAMES() {
 		static const char *_questItemNames[] = {
-			"\x8F\xE0\xA0\xA2\xAE \xA2\xAB\xA0\xA4\xA5\xAD\xA8\xEF \x8D\xEC\xEE\xAA\xA0\xE1\xAB\xAE\xAC",											   // "Право владения Ньюкаслом",
-			"\x95\xE0\xE3\xE1\xE2\xA0\xAB\xEC\xAD\xEB\xA9 \xAA\xAB\xEE\xE7 \xAE\xE2 \x82\xA5\xA4\xEC\xAC\xA8\xAD\xAE\xA9 \xA1\xA0\xE8\xAD\xA8",        // "Хрустальный ключ от Ведьминой башни",
+			"\x8F\xE0\xA0\xA2\xAE \xA2\xAB\xA0\xA4\xA5\xAD\xA8\xEF \x8D\xEC\xEE\xAA\xA0\xE1\xAB\xAE\xAC",                                                                  // "Право владения Ньюкаслом",
+			"\x95\xE0\xE3\xE1\xE2\xA0\xAB\xEC\xAD\xEB\xA9 \xAA\xAB\xEE\xE7 \xAE\xE2 \x82\xA5\xA4\xEC\xAC\xA8\xAD\xAE\xA9 \xA1\xA0\xE8\xAD\xA8",                                                     // "Хрустальный ключ от Ведьминой башни",
 			"\x8E\xE2\xAC\xEB\xE7\xAA\xA0 \xA4\xAB\xEF \xA1\xA0\xE8\xAD\xA8 \x84\xA0\xE0\xA7\xAE\xA3\xA0",                                             // "Отмычка для башни Дарзога",
 			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x81\xA0\xE8\xAD\xA8 \xA2\xEB\xE1\xE8\xA5\xA9 \xAC\xA0\xA3\xA8\xA8",                                            // "Ключ от Башни высшей магии",
 			"\x84\xE0\xA0\xA3\xAE\xE6\xA5\xAD\xAD\xEB\xA9 \xA0\xAC\xE3\xAB\xA5\xE2 \x91\xA5\xA2\xA5\xE0\xAD\xAE\xA3\xAE \x91\xE4\xA8\xAD\xAA\xE1\xA0", // "Драгоценный амулет Северного Сфинкса",
 			"\x8A\xA0\xAC\xA5\xAD\xEC \x92\xEB\xE1\xEF\xE7\xA8 \x93\xA6\xA0\xE1\xAE\xA2",                                                              // "Камень Тысячи Ужасов",
 			"\x8E\xE2\xAF\xA8\xE0\xA0\xEE\xE9\xA8\xA9 \xAA\xA0\xAC\xA5\xAD\xEC \xA3\xAE\xAB\xA5\xAC\xAE\xA2",                                          // "Отпирающий камень големов",
-			"\x8E\xE2\xAF\xA8\xE0\xA0\xEE\xE9\xA8\xA9 \xAA\xA0\xAC\xA5\xAD\xEC \x9F\xAA\xA0",                                                          // "Отпирающий камень Яка",
+			"\x8E\xE2\xAF\xA8\xE0\xA0\xEE\xE9\xA8\xA9 \xAA\xA0\xAC\xA5\xAD\xEC \x9F\xAA\xA0",                                                                                  // "Отпирающий камень Яка",
 			"\x91\xAA\xA8\xAF\xA5\xE2\xE0 \x82\xE0\xA5\xAC\xA5\xAD\xAD\xAE\xA3\xAE \x88\xE1\xAA\xA0\xA6\xA5\xAD\xA8\xEF",                              // "Скипетр Временного Искажения",
 			"\x90\xAE\xA3 \x94\xA0\xAB\xA8\xE1\xE2\xEB",                                                                                               // "Рог Фалисты",
 			"\x9D\xAB\xA8\xAA\xE1\xA8\xE0 \x82\xAE\xE1\xE1\xE2\xA0\xAD\xAE\xA2\xAB\xA5\xAD\xA8\xEF",                                                   // "Эликсир Восстановления",
@@ -1123,12 +1117,12 @@ public:
 			"\x91\xAA\xA0\xE0\xA0\xA1\xA5\xA9 \x82\xAE\xAF\xAB\xAE\xE9\xA5\xAD\xA8\xEF",                                                               // "Скарабей Воплощения",
 			"\x8A\xE0\xA8\xE1\xE2\xA0\xAB\xAB\xEB \x8F\xEC\xA5\xA7\xAE\xED\xAB\xA5\xAA\xE2\xE0\xA8\xE7\xA5\xE1\xE2\xA2\xA0",                           // "Кристаллы Пьезоэлектричества",
 			"\x91\xA2\xA8\xE2\xAE\xAA \x8C\xE3\xA4\xE0\xAE\xE1\xE2\xA8",                                                                               // "Свиток Мудрости",
-			"\x8A\xAE\xE0\xA5\xAD\xEC \xE4\xA8\xE0\xAD\xEB",                                                                                           // "Корень фирны",
+			"\x8A\xAE\xE0\xA5\xAD\xEC \x94\xA8\xE0\xAD\xEB",                                                                                           // "Корень Фирны",
 			"\x8A\xAE\xE1\xE2\xEF\xAD\xAE\xA9 \xE1\xA2\xA8\xE1\xE2\xAE\xAA \x8E\xE0\xAE\xE4\xA8\xAD\xA0",                                              // "Костяной свисток Орофина",
 			"\x82\xAE\xAB\xE8\xA5\xA1\xAD\xEB\xA9 \xAA\xE3\xAB\xAE\xAD \x81\xA0\xE0\xAE\xAA\xA0",                                                      // "Волшебный кулон Барока",
 			"\x8F\xE0\xAE\xAF\xA0\xA2\xE8\xA8\xA9 \xE7\xA5\xE0\xA5\xAF \x8B\xA8\xA3\xAE\xAD\xAE",                                                      // "Пропавший череп Лигоно",
 			"\x8F\xAE\xE1\xAB\xA5\xA4\xAD\xA8\xA9 \xE6\xA2\xA5\xE2\xAE\xAA \xAB\xA5\xE2\xA0",                                                          // "Последний цветок лета",
-			"\x8F\xAE\xE1\xAB\xA5\xA4\xAD\xEF\xEF \xA4\xAE\xA6\xA4\xA5\xA2\xA0\xEF \xAA\xA0\xAF\xA5\xAB\xEC\xAA\xA0 \xA2\xA5\xE1\xAD\xEB",             // "Последняя дождевая капелька весны",
+			"\x8F\xAE\xE1\xAB\xA5\xA4\xAD\xEF\xEF \xAA\xA0\xAF\xAB\xEF \xA2\xA5\xE1\xAD\xEB",                                                          // "Последняя капля весны",
 			"\x8F\xAE\xE1\xAB\xA5\xA4\xAD\xEF\xEF \xE1\xAD\xA5\xA6\xA8\xAD\xAA\xA0 \xA7\xA8\xAC\xEB",                                                  // "Последняя снежинка зимы",
 			"\x8F\xAE\xE1\xAB\xA5\xA4\xAD\xA8\xA9 \xAB\xA8\xE1\xE2 \xAE\xE1\xA5\xAD\xA8",                                                              // "Последний лист осени",
 			"\x82\xA5\xE7\xAD\xAE \xA3\xAE\xE0\xEF\xE7\xA8\xA9 \xAA\xE3\xE1\xAE\xAA \xAF\xA5\xAC\xA7\xEB",                                             // "Вечно горячий кусок пемзы",
@@ -1141,56 +1135,56 @@ public:
 			"\x8A\xE3\xAA\xAB\xA0 \x8C\xA5\xE2\xAA\xAE\xE1\xE2\xA8",                                                                                   // "Кукла Меткости",
 			"\x8A\xE3\xAA\xAB\xA0 \x93\xA4\xA0\xE7\xA8",                                                                                               // "Кукла Удачи",
 			"\x93\xE1\xE2\xE0\xAE\xA9\xE1\xE2\xA2\xAE",                                                                                                // "Устройство",
-			"Pass to Castleview",                                                                                                                      // "Pass to Castleview",
-			"Pass to Sandcaster",                                                                                                                      // "Pass to Sandcaster",
-			"Pass to Lakeside",                                                                                                                        // "Pass to Lakeside",
-			"Pass to Necropolis",                                                                                                                      // "Pass to Necropolis",
-			"Pass to Olympus",                                                                                                                         // "Pass to Olympus",
-			"Key to Great Western Tower",                                                                                                              // "Key to Great Western Tower",
-			"Key to Great Southern Tower",                                                                                                             // "Key to Great Southern Tower",
-			"Key to Great Eastern Tower",                                                                                                              // "Key to Great Eastern Tower",
-			"Key to Great Northern Tower",                                                                                                             // "Key to Great Northern Tower",
-			"Key to Ellinger's Tower",                                                                                                                 // "Key to Ellinger's Tower",
-			"Key to Dragon Tower",                                                                                                                     // "Key to Dragon Tower",
-			"Key to Darkstone Tower",                                                                                                                  // "Key to Darkstone Tower",
-			"Key to Temple of Bark",                                                                                                                   // "Key to Temple of Bark",
-			"Key to Dungeon of Lost Souls",                                                                                                            // "Key to Dungeon of Lost Souls",
-			"Key to Ancient Pyramid",                                                                                                                  // "Key to Ancient Pyramid",
-			"Key to Dungeon of Death",                                                                                                                 // "Key to Dungeon of Death",
-			"Amulet of the Southern Sphinx",                                                                                                           // "Amulet of the Southern Sphinx",
-			"Dragon Pharoah's Orb",                                                                                                                    // "Dragon Pharoah's Orb",
-			"Cube of Power",                                                                                                                           // "Cube of Power",
-			"Chime of Opening",                                                                                                                        // "Chime of Opening",
-			"Gold ID Card",                                                                                                                            // "Gold ID Card",
-			"Silver ID Card",                                                                                                                          // "Silver ID Card",
-			"Vulture Repellant",                                                                                                                       // "Vulture Repellant",
-			"Bridle",                                                                                                                                  // "Bridle",
-			"Enchanted Bridle",                                                                                                                        // "Enchanted Bridle",
-			"Treasure Map (Goto E1 x1, y11)",                                                                                                          // "Treasure Map (Goto E1 x1, y11)",
+			"\x8F\xE0\xAE\xAF\xE3\xE1\xAA \xA2 \x8A\xA0\xE1\xAB\xA2\xEC\xEE", // "Пропуск в Каслвью"
+			"\x8F\xE0\xAE\xAF\xE3\xE1\xAA \xA2 \x91\xED\xAD\xA4\xAA\xA0\xE1\xE2\xA5\xE0", // "Пропуск в Сэндкастер"
+			"\x8F\xE0\xAE\xAF\xE3\xE1\xAA \xA2 \x8B\xED\xA9\xAA\xE1\xA0\xA9\xA4", // "Пропуск в Лэйксайд"
+			"\x8F\xE0\xAE\xAF\xE3\xE1\xAA \xA2 \x8D\xA5\xAA\xE0\xAE\xAF\xAE\xAB\xEC", // "Пропуск в Некрополь"
+			"\x8F\xE0\xAE\xAF\xE3\xE1\xAA \xA2 \x8E\xAB\xA8\xAC\xAF", // "Пропуск в Олимп"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x82\xA5\xAB\xA8\xAA\xAE\xA9 \xA7\xA0\xAF\xA0\xA4\xAD\xAE\xA9 \xA1\xA0\xE8\xAD\xA8", // "Ключ от Великой западной башни"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x82\xA5\xAB\xA8\xAA\xAE\xA9 \xEE\xA6\xAD\xAE\xA9 \xA1\xA0\xE8\xAD\xA8", // "Ключ от Великой южной башни"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x82\xA5\xAB\xA8\xAA\xAE\xA9 \xA2\xAE\xE1\xE2\xAE\xE7\xAD\xAE\xA9 \xA1\xA0\xE8\xAD\xA8", // "Ключ от Великой восточной башни"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x82\xA5\xAB\xA8\xAA\xAE\xA9 \xE1\xA5\xA2\xA5\xE0\xAD\xAE\xA9 \xA1\xA0\xE8\xAD\xA8", // "Ключ от Великой северной башни"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \xA1\xA0\xE8\xAD\xA8 \x9D\xAB\xAB\xA8\xAD\xA4\xA6\xA5\xE0\xA0", // "Ключ от башни Эллинджера"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x81\xA0\xE8\xAD\xA8 \xA4\xE0\xA0\xAA\xAE\xAD\xAE\xA2", // "Ключ от Башни драконов"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \xA1\xA0\xE8\xAD\xA8 \x92\xF1\xAC\xAD\xAE\xA3\xAE \xAA\xA0\xAC\xAD\xEF", // "Ключ от башни Тёмного камня"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x95\xE0\xA0\xAC\xA0 \x8A\xAE\xE0\xEB", // "Ключ от Храма Коры"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x8F\xAE\xA4\xA7\xA5\xAC\xA5\xAB\xEC\xEF \x8F\xAE\xE2\xA5\xE0\xEF\xAD\xAD\xEB\xE5 \xA4\xE3\xE8", // "Ключ от Подземелья Потерянных душ"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x84\xE0\xA5\xA2\xAD\xA5\xA9 \x8F\xA8\xE0\xA0\xAC\xA8\xA4\xEB", // "Ключ от Древней Пирамиды"
+			"\x8A\xAB\xEE\xE7 \xAE\xE2 \x8F\xAE\xA4\xA7\xA5\xAC\xA5\xAB\xEC\xEF \x91\xAC\xA5\xE0\xE2\xA8", // "Ключ от Подземелья Смерти"
+			"\x80\xAC\xE3\xAB\xA5\xE2 \x9E\xA6\xAD\xAE\xA3\xAE \x91\xE4\xA8\xAD\xAA\xE1\xA0", // "Амулет Южного Сфинкса"
+			"\x91\xE4\xA5\xE0\xA0 \x84\xE0\xA0\xAA\xAE\xAD\xA0 \x94\xA0\xE0\xA0\xAE\xAD\xA0", // "Сфера Дракона Фараона"
+			"\x8A\xE3\xA1 \x82\xAB\xA0\xE1\xE2\xA8", // "Куб Власти"
+			"\x8A\xAE\xAB\xAE\xAA\xAE\xAB \xAE\xE2\xAA\xE0\xEB\xE2\xA8\xEF", // "Колокол открытия"
+			"\x87\xAE\xAB\xAE\xE2\xA0\xEF ID-\xAA\xA0\xE0\xE2\xA0", // "Золотая ID-карта"
+			"\x91\xA5\xE0\xA5\xA1\xE0\xEF\xAD\xA0\xEF ID-\xAA\xA0\xE0\xE2\xA0", // "Серебряная ID-карта"
+			"\x8E\xE2\xAF\xE3\xA3\xA8\xA2\xA0\xE2\xA5\xAB\xEC \xA3\xE0\xA8\xE4\xAE\xA2", // "Отпугиватель грифов"
+			"\x93\xA7\xA4\xA5\xE7\xAA\xA0", // "Уздечка"
+			"\x87\xA0\xE7\xA0\xE0\xAE\xA2\xA0\xAD\xAD\xA0\xEF \xE3\xA7\xA4\xA5\xE7\xAA\xA0", // "Зачарованная уздечка"
+			"\x8A\xA0\xE0\xE2\xA0 \xE1\xAE\xAA\xE0\xAE\xA2\xA8\xE9 (\x88\xA4\xA8 \xA2 E1 x1, y11)", // "Карта сокровищ (Иди в E1 x1, y11)"
 			"",                                                                                                                                        // "",
-			"Fake Map",                                                                                                                                // "Fake Map",
-			"Onyx Necklace",                                                                                                                           // "Onyx Necklace",
-			"Dragon Egg",                                                                                                                              // "Dragon Egg",
-			"Tribble",                                                                                                                                 // "Tribble",
-			"Golden Pegasus Statuette",                                                                                                                // "Golden Pegasus Statuette",
-			"Golden Dragon Statuette",                                                                                                                 // "Golden Dragon Statuette",
-			"Golden Griffin Statuette",                                                                                                                // "Golden Griffin Statuette",
-			"Chalice of Protection",                                                                                                                   // "Chalice of Protection",
-			"Jewel of Ages",                                                                                                                           // "Jewel of Ages",
-			"Songbird of Serenity",                                                                                                                    // "Songbird of Serenity",
-			"Sandro's Heart",                                                                                                                          // "Sandro's Heart",
-			"Ector's Ring",                                                                                                                            // "Ector's Ring",
-			"Vespar's Emerald Handle",                                                                                                                 // "Vespar's Emerald Handle",
-			"Queen Kalindra's Crown",                                                                                                                  // "Queen Kalindra's Crown",
-			"Caleb's Magnifying Glass",                                                                                                                // "Caleb's Magnifying Glass",
-			"Soul Box",                                                                                                                                // "Soul Box",
-			"Soul Box with Corak inside",                                                                                                              // "Soul Box with Corak inside",
-			"Ruby Rock",                                                                                                                               // "Ruby Rock",
-			"Emerald Rock",                                                                                                                            // "Emerald Rock",
-			"Sapphire Rock",                                                                                                                           // "Sapphire Rock",
-			"Diamond Rock",                                                                                                                            // "Diamond Rock",
-			"Monga Melon",                                                                                                                             // "Monga Melon",
-			"Energy Disk"                                                                                                                              // "Energy Disk"
+			"\x94\xA0\xAB\xEC\xE8\xA8\xA2\xA0\xEF \xAA\xA0\xE0\xE2\xA0", // "Фальшивая карта"
+			"\x8E\xAD\xA8\xAA\xE1\xAE\xA2\xAE\xA5 \xAE\xA6\xA5\xE0\xA5\xAB\xEC\xA5", // "Ониксовое ожерелье"
+			"\x84\xE0\xA0\xAA\xAE\xAD\xEC\xA5 \xEF\xA9\xE6\xAE", // "Драконье яйцо"
+			"\x92\xE0\xA8\xA1\xA1\xAB", // "Триббл"
+			"\x87\xAE\xAB\xAE\xE2\xA0\xEF \xE1\xE2\xA0\xE2\xE3\xED\xE2\xAA\xA0 \x8F\xA5\xA3\xA0\xE1\xA0", // "Золотая статуэтка Пегаса"
+			"\x87\xAE\xAB\xAE\xE2\xA0\xEF \xE1\xE2\xA0\xE2\xE3\xED\xE2\xAA\xA0 \x84\xE0\xA0\xAA\xAE\xAD\xA0", // "Золотая статуэтка Дракона"
+			"\x87\xAE\xAB\xAE\xE2\xA0\xEF \xE1\xE2\xA0\xE2\xE3\xED\xE2\xAA\xA0 \x83\xE0\xA8\xE4\xAE\xAD\xA0", // "Золотая статуэтка Грифона"
+			"\x97\xA0\xE8\xA0 \xA7\xA0\xE9\xA8\xE2\xEB", // "Чаша защиты"
+			"\x86\xA5\xAC\xE7\xE3\xA6\xA8\xAD\xA0 \xA2\xA5\xE7\xAD\xAE\xE1\xE2\xA8", // "Жемчужина вечности"
+			"\x8F\xA5\xA2\xE7\xA0\xEF \xAF\xE2\xA8\xE6\xA0 \xA1\xA5\xA7\xAC\xEF\xE2\xA5\xA6\xAD\xAE\xE1\xE2\xA8", // "Певчая птица безмятежности"
+			"\x91\xA5\xE0\xA4\xE6\xA5 \x91\xA0\xAD\xA4\xE0\xAE", // "Сердце Сандро"
+			"\x8A\xAE\xAB\xEC\xE6\xAE \x9D\xAA\xE2\xAE\xE0\xA0", // "Кольцо Эктора"
+			"\x88\xA7\xE3\xAC\xE0\xE3\xA4\xAD\xAE\xA5 \xAD\xA0\xA2\xA5\xE0\xE8\xA8\xA5 \x82\xA5\xE1\xAF\xA0\xE0\xA0", // "Изумрудное навершие Веспара"
+			"\x8A\xAE\xE0\xAE\xAD\xA0 \x8A\xA0\xAB\xA8\xAD\xA4\xE0\xEB", // "Корона Калиндры"
+			"\x8B\xE3\xAF\xA0 \x8A\xA0\xAB\xA5\xA1\xA0", // "Лупа Калеба"
+			"\x8B\xA0\xE0\xA5\xE6 \xA4\xE3\xE8", // "Ларец душ"
+			"\x8B\xA0\xE0\xA5\xE6 \xA4\xE3\xE8 \xE1 \x8A\xAE\xE0\xA0\xAA\xAE\xAC \xA2\xAD\xE3\xE2\xE0\xA8", // "Ларец душ с Кораком внутри"
+			"\x90\xE3\xA1\xA8\xAD", // "Рубин"
+			"\x88\xA7\xE3\xAC\xE0\xE3\xA4", // "Изумруд"
+			"\x91\xA0\xAF\xE4\xA8\xE0", // "Сапфир"
+			"\x80\xAB\xAC\xA0\xA7", // "Алмаз"
+			"\xA4\xEB\xAD\xEF \x8C\xAE\xAD\xA3\xA0", // "дыня Монга"
+			"\x9D\xAD\xA5\xE0\xA3\xA5\xE2\xA8\xE7\xA5\xE1\xAA\xA8\xA9 \xA4\xA8\xE1\xAA" // "Энергетический диск"
 		};
 		return _questItemNames;
 	}
@@ -1239,7 +1233,7 @@ public:
 	}
 
 	const char *X_FOR_Y_GOLD() {
-		return "\x1\fd\r\x3""l\v000\t000%s - %s\t150\x87\xAE\xAB\xAE\xE2\xAE - %lu%s\x3""l\v011" // "\x1\fd\r\x3""l\v000\t000%s - %s\t150Золото - %lu%s\x3""l\v011"
+		return "\x1\fd\r\x3""l\v000\t000%s - %s\t150\x87\xAE\xAB\xAE\xE2\xAE - %u%s\x3""l\v011" // "\x1\fd\r\x3""l\v000\t000%s - %s\t150Золото - %u%s\x3""l\v011"
 			   "\x2%s%s%s%s%s%s%s%s%s\x1\fd";                                                    // "\x2%s%s%s%s%s%s%s%s%s\x1\fd";
 	}
 
@@ -1248,7 +1242,7 @@ public:
 	}
 
 	const char *AVAILABLE_GOLD_COST() {
-		return "\x1\fd\r\x3""l\v000\t000%s\t150\x87\xAE\xAB\xAE\xE2\xAE - %lu\x3""r\t000\x96\xA5\xAD\xA0" // "\x1\fd\r\x3""l\v000\t000%s\t150Золото - %lu\x3""r\t000Цена"
+		return "\x1\fd\r\x3""l\v000\t000%s\t150\x87\xAE\xAB\xAE\xE2\xAE - %u\x3""r\t000\x96\xA5\xAD\xA0" // "\x1\fd\r\x3""l\v000\t000%s\t150Золото - %u\x3""r\t000Цена"
 			   "\x3""l\v011\x2%s%s%s%s%s%s%s%s%s\x1\fd";												  // "\x3""l\v011\x2%s%s%s%s%s%s%s%s%s\x1\fd";
 	}
 
@@ -1262,7 +1256,7 @@ public:
 
 	const char **ITEM_ACTIONS() {
 		static const char *_itemActions[] = {
-			"\xAD\xA0\xA4\xA5\xE2\xEC", "\xE1\xAD\xEF\xE2\xEC", "\xA8\xE1\xAF\xAE\xAB\xEC\xA7\xAE\xA2\xA0\xE2\xEC", "\xA2\xEB\xAA\xA8\xAD\xE3\xE2\xEC", "\xA7\xA0\xE7\xA0\xE0\xAE\xA2\xA0\xE2\xEC", "\xAF\xA5\xE0\xA5\xA7\xA0\xE0\xEF\xA4\xA8\xE2\xEC", // "надеть", "снять", "использовать", "выкинуть", "зачаровать", "перезарядить",
+			"\xAD\xA0\xA4\xA5\xE2\xEC", "\xE1\xAD\xEF\xE2\xEC", "\xA8\xE1\xAF\xAE\xAB\xEC\xA7\xAE\xA2\xA0\xE2\xEC", "\xA2\xEB\xAA\xA8\xAD\xE3\xE2\xEC", "\xA7\xA0\xE7\xA0\xE0\xAE\xA2\xA0\xE2\xEC", "\xA7\xA0\xE0\xEF\xA4\xA8\xE2\xEC", // "надеть", "снять", "использовать", "выкинуть", "зачаровать", "зарядить",
 			"\x8F\xE0\xA5\xA2\xE0\xA0\xE2\xA8\xE2\xEC \xA2 \xA7\xAE\xAB\xAE\xE2\xAE"                                                                                                                                                                    // "Превратить в золото"
 		};
 		return _itemActions;
@@ -1273,12 +1267,12 @@ public:
 	}
 
 	const char *WHATS_YOUR_HURRY() {
-		return "\v007\x97\xA5\xA3\xAE \xE2\xAE\xE0\xAE\xAF\xA8\xE8\xEC\xE1\xEF?\n"															 // "\v007Чего торопишься?\n"
-			   "\x8F\xAE\xA4\xAE\xA6\xA4\xA8, \xAF\xAE\xAA\xA0 \xAD\xA5 \xA2\xEB\xA1\xA5\xE0\xA5\xE8\xEC\xE1\xEF \xA2\xE2\xE1\xEE\xA4\xA0!"; // "Подожди, пока не выберешься отсюда!";
+		return "\v007\x8A\xE3\xA4\xA0 \xE1\xAF\xA5\xE8\xA8\xE8\xEC?\n" // "\v007Куда спешишь?\n"
+			   "\x8F\xAE\xA4\xAE\xA6\xA4\xA8, \xAF\xAE\xAA\xA0 \xAD\xA5 \xA2\xEB\xA1\xA5\xE0\xA5\xE8\xEC\xE1\xEF \xA2\xE2\xE1\xEE\xA4\xA0!"; // "Подожди, пока не выберешься втсюда!"
 	}
 
 	const char *USE_ITEM_IN_COMBAT() {
-		return "\v007\x97\xE2\xAE\xA1\xEB \xA8\xE1\xAF\xAE\xAB\xEC\xA7\xAE\xA2\xA0\xE2\xEC \xAF\xE0\xA5\xA4\xAC\xA5\xE2 \xA2 \xA1\xA8\xE2\xA2\xA5, \xAD\xA0\xA6\xAC\xA8\xE2\xA5 \xAD\xA0 \xAA\xAD\xAE\xAF\xAA\xE3 '\x88\xE1\xAF' \xAD\xA0 \xA1\xAE\xAA\xAE\xA2\xAE\xA9 \xAF\xA0\xAD\xA5\xAB\xA8."; // "\v007Чтобы использовать предмет в битве, нажмите на кнопку 'Исп' на боковой панели."
+		return "\v007\x8F\xE0\xA8\xAC\xA5\xAD\xA5\xAD\xA8\xA5 \xAF\xE0\xA5\xA4\xAC\xA5\xE2\xAE\xA2 \xA2 \xA1\xAE\xEE \xAF\xE0\xAE\xA8\xA7\xA2\xAE\xA4\xA8\xE2\xE1\xEF \xE1 \xA1\xAE\xAA\xAE\xA2\xAE\xA9 \xAF\xA0\xAD\xA5\xAB\xA8."; // "\v007Применение предметов в бою производится с боковой панели."
 	}
 
 	const char *NO_SPECIAL_ABILITIES() {
@@ -1286,7 +1280,7 @@ public:
 	}
 
 	const char *CANT_CAST_WHILE_ENGAGED() {
-		return "\x3""c\v007\x87\xA0\xAA\xAB\xA8\xAD\xA0\xAD\xA8\xA5 %s \xAD\xA5\xAB\xEC\xA7\xEF \xA8\xE1\xAF\xAE\xAB\xEC\xA7\xAE\xA2\xA0\xE2\xEC \xA2 \xA1\xA8\xE2\xA2\xA5!"; // "\x3""c\v007Заклинание %s нельзя использовать в битве!"
+		return "\x3""c\v007\x87\xA0\xAA\xAB\xA8\xAD\xA0\xAD\xA8\xA5 %s \xAD\xA5\xAB\xEC\xA7\xEF \xA8\xE1\xAF\xAE\xAB\xEC\xA7\xAE\xA2\xA0\xE2\xEC \xA2 \xA1\xAE\xEE!"; // "\x3""c\v007Заклинание %s нельзя использовать в бою!"
 	}
 
 	const char *EQUIPPED_ALL_YOU_CAN() {
@@ -1314,7 +1308,7 @@ public:
 	}
 
 	const char *PERMANENTLY_DISCARD() {
-		return "\v000\t000\x3""l\x82\xEB\xAA\xA8\xAD\xE3\xE2\xEC \xAD\xA0\xA2\xE1\xA5\xA3\xA4\xA0? %s"; // "\v000\t000\x3""lВыкинуть навсегда? %s"
+		return "\v000\t000\x3l\x82\xEB\xAA\xA8\xAD\xE3\xE2\xEC \xAD\xA0\xA2\xE1\xA5\xA3\xA4\xA0 %s\fd?"; // "\v000\t000\x3lВыкинуть навсегда %s\fd?"
 	}
 
 	const char *BACKPACK_IS_FULL() {
@@ -1332,11 +1326,11 @@ public:
 	}
 
 	const char *BUY_X_FOR_Y_GOLD() {
-		return "\x3""l\v000\t000\fd\x8A\xE3\xAF\xA8\xE2\xEC %s\fd\n\xA7\xA0 %lu %s?"; // "\x3""l\v000\t000\fdКупить %s\fd\nза %lu %s?"
+		return "\x3""l\v000\t000\fd\x8A\xE3\xAF\xA8\xE2\xEC %s\fd\n\xA7\xA0 %u %s?"; // "\x3""l\v000\t000\fdКупить %s\fd\nза %u %s?"
 	}
 
 	const char *SELL_X_FOR_Y_GOLD() {
-		return "\x3""l\v000\t000\fd\x8F\xE0\xAE\xA4\xA0\xE2\xEC %s\fd\n\xA7\xA0 %lu %s?"; // "\x3""l\v000\t000\fdПродать %s\fd\nза %lu %s?"
+		return "\x3""l\v000\t000\fd\x8F\xE0\xAE\xA4\xA0\xE2\xEC %s\fd\n\xA7\xA0 %u %s?"; // "\x3""l\v000\t000\fdПродать %s\fd\nза %u %s?"
 	}
 
 	const char **GOLDS() {
@@ -1370,7 +1364,7 @@ public:
 	}
 
 	const char *FIX_IDENTIFY_GOLD() {
-		return "\x3""l\v000\t000%s %s\fd \xA7\xA0 %lu %s?"; // "\x3""l\v000\t000%s %s\fd за %lu %s?"
+		return "\x3""l\v000\t000%s %s\fd \xA7\xA0 %u %s?"; // "\x3""l\v000\t000%s %s\fd за %u %s?"
 	}
 
 	const char *IDENTIFY_ITEM_MSG() {
@@ -1427,7 +1421,7 @@ public:
 	}
 
 	const char *DARKSIDE_OF_XEEN_LINE() {
-		return "\b \b*-- \f04Darkside of Xeen\fd --";
+		return "\b \b*-- \f04\x91\xE3\xAC\xA5\xE0\xAA\xA8 \x8A\xE1\xA8\xAD\xA0\fd --"; // "\b \b*-- \f04Сумерки Ксина\fd --"
 	}
 
 	const char *SWORDS_OF_XEEN_LINE() {
@@ -1435,9 +1429,9 @@ public:
 	}
 
 	const char *NO_QUEST_ITEMS() {
-		return "\r\x1\fd\x3""c\v000\t000\x8F\xE0\xA5\xA4\xAC\xA5\xE2\xEB \xA7\xA0\xA4\xA0\xAD\xA8\xA9\x3""l\x2\n" // "\r\x1\fd\x3""c\v000\t000Предметы заданий\x3""l\x2\n"
-			   "\n"                                                                                               // "\n"
-			   "\x3""c\x8D\xA5\xE2 \xAF\xE0\xA5\xA4\xAC\xA5\xE2\xAE\xA2";                                         // "\x3""cНет предметов";
+		return "\r\x1\fd\x3""c\v000\t000\x8F\xE0\xA5\xA4\xAC\xA5\xE2\xEB \xA7\xA0\xA4\xA0\xAD\xA8\xA9\x3l\x2\n" // "\r\x1\fd\x3""c\v000\t000Предметы заданий\x3l\x2\n"
+			   "\n" // "\n"
+			   "\x3""c\x8F\xE3\xE1\xE2\xAE"; // "\x3""cПусто"
 	}
 
 	const char *NO_CURRENT_QUESTS() {
@@ -1447,7 +1441,7 @@ public:
 	}
 
 	const char *NO_AUTO_NOTES() {
-		return "\x3""c\x87\xA0\xAC\xA5\xE2\xAE\xAA \xAD\xA5\xE2"; // "\x3""cЗаметок нет"
+		return "\x3""c\x8D\xA5\xE2 \xA7\xA0\xAC\xA5\xE2\xAE\xAA"; // "\x3""cНет заметок"
 	}
 
 	const char *QUEST_ITEMS_DATA() {
@@ -1486,9 +1480,9 @@ public:
 	}
 
 	const char *REST_COMPLETE() {
-		return "\v000\t000\x8F\xE0\xAE\xE8\xAB\xAE 8 \xE7\xA0\xE1\xAE\xA2. \x8E\xE2\xA4\xEB\xE5 \xA7\xA0\xAA\xAE\xAD\xE7\xA5\xAD\n" // "\v000\t000Прошло 8 часов. Отдых закончен\n"
-			   "%s\n"                                                                                                               // "%s\n"
-			   "\x81\xEB\xAB\xAE \xE1\xEA\xA5\xA4\xA5\xAD\xAE %d \xAF\xA8\xE9\xA8.";                                                // "Было съедено %d пищи.";
+		return "\v000\t000\x8F\xE0\xAE\xE8\xAB\xAE 8 \xE7\xA0\xE1\xAE\xA2. \x82\xE1\xA5 \xAE\xE2\xA4\xAE\xE5\xAD\xE3\xAB\xA8.\n" // "\v000\t000Прошло 8 часов. Все отдохнули.\n"
+			   "%s\n" // "%s\n"
+			   "\x81\xEB\xAB\xAE \xE1\xEA\xA5\xA4\xA5\xAD\xAE %d \xA5\xA4\xA8\xAD\xA8\xE6 \xAF\xA8\xE9\xA8."; // "Было съедено %d единиц пищи."
 	}
 
 	const char *PARTY_IS_STARVING() {
@@ -1496,23 +1490,23 @@ public:
 	}
 
 	const char *HIT_SPELL_POINTS_RESTORED() {
-		return "\x87\xA4\xAE\xE0\xAE\xA2\xEC\xA5 \xA8 \xAC\xA0\xAD\xA0 \xA2\xAE\xE1\xE1\xE2\xA0\xAD\xAE\xA2\xAB\xA5\xAD\xEB"; // "Здоровье и мана восстановлены"
+		return "\x87\xA4\xAE\xE0\xAE\xA2\xEC\xA5 \xA8 \xAC\xA0\xAD\xA0 \xA2\xAE\xE1\xAF\xAE\xAB\xAD\xA8\xAB\xA8\xE1\xEC."; // "Здоровье и мана восполнились."
 	}
 
 	const char *TOO_DANGEROUS_TO_REST() {
-		return "\x87\xA4\xA5\xE1\xEC \xE1\xAB\xA8\xE8\xAA\xAE\xAC \xAE\xAF\xA0\xE1\xAD\xAE \xAE\xE2\xA4\xEB\xE5\xA0\xE2\xEC!"; // "Здесь слишком опасно отдыхать!"
+		return "\x87\xA4\xA5\xE1\xEC \xAD\xA5\xA1\xA5\xA7\xAE\xAF\xA0\xE1\xAD\xAE \xAE\xE2\xA4\xEB\xE5\xA0\xE2\xEC!"; // "Здесь небезопасно отдыхать!"
 	}
 
 	const char *SOME_CHARS_MAY_DIE() {
-		return "\x8A\xE2\xAE-\xE2\xAE \xA8\xA7 \xAE\xE2\xE0\xEF\xA4\xA0 \xAC\xAE\xA6\xA5\xE2 \xE3\xAC\xA5\xE0\xA5\xE2\xEC. \x82\xEB \xA2\xE1\xF1 \xE0\xA0\xA2\xAD\xAE \xA6\xA5\xAB\xA0\xA5\xE2\xA5 \xAE\xE2\xA4\xAE\xE5\xAD\xE3\xE2\xEC?"; // "Кто-то из отряда может умереть. Вы всё равно желаете отдохнуть?"
+		return "\x8A\xE2\xAE-\xE2\xAE \xA8\xA7 \xAE\xE2\xE0\xEF\xA4\xA0 \xAC\xAE\xA6\xA5\xE2 \xE3\xAC\xA5\xE0\xA5\xE2\xEC. \x8F\xE0\xAE\xA4\xAE\xAB\xA6\xA8\xE2\xEC?"; // "Кто-то из отряда может умереть. Продолжить?"
 	}
 
 	const char *DISMISS_WHOM() {
-		return "\r\t010\v005\x8A\xAE\xA3\xAE \xA2\xEB\xA3\xAD\xA0\xE2\xEC?"; // "\r\t010\v005Кого выгнать?"
+		return "\r\x3""l\t010\v005\x8A\xAE\xA3\xAE \xA2\xEB\xA3\xAD\xA0\xE2\xEC?"; // "\r\x3""l\t010\v005Кого выгнать?"
 	}
 
 	const char *CANT_DISMISS_LAST_CHAR() {
-		return "\x82\xEB \xAD\xA5 \xAC\xAE\xA6\xA5\xE2\xA5 \xA2\xEB\xA3\xAD\xA0\xE2\xEC \xE1\xA2\xAE\xA5\xA3\xAE \xAF\xAE\xE1\xAB\xA5\xA4\xAD\xA5\xA3\xAE \xAF\xA5\xE0\xE1\xAE\xAD\xA0\xA6\xA0!"; // "Вы не можете выгнать своего последнего персонажа!"
+		return "\x82\xEB \xAD\xA5 \xAC\xAE\xA6\xA5\xE2\xA5 \xA2\xEB\xA3\xAD\xA0\xE2\xEC \xAF\xAE\xE1\xAB\xA5\xA4\xAD\xA5\xA3\xAE \xAF\xA5\xE0\xE1\xAE\xAD\xA0\xA6\xA0!"; // "Вы не можете выгнать последнего персонажа!"
 	}
 
 	const char *DELETE_CHAR_WITH_ELDER_WEAPON() {
@@ -1520,7 +1514,7 @@ public:
 	}
 
 	const char **REMOVE_DELETE() {
-		static const char *_removeDelete[] = { "\x82\xEB\xA3\xAD\xA0\xE2\xEC", "\xE3\xA4\xA0\xAB\xA8\xE2\xEC" }; // "Выгнать", "удалить"
+		static const char *_removeDelete[] = { "\xA2\xEB\xA3\xAD\xA0\xE2\xEC", "\xE3\xA4\xA0\xAB\xA8\xE2\xEC" }; // "выгнать", "удалить"
 		return _removeDelete;
 	}
 
@@ -1533,7 +1527,7 @@ public:
 	}
 
 	const char *HAS_SLAYER_SWORD() {
-		return "\v000\t000\x9D\xE2\xAE\xE2 \xAF\xA5\xE0\xE1\xAE\xAD\xA0\xA6 \xAD\xA5 \xAC\xAE\xA6\xA5\xE2 \xA1\xEB\xE2\xEC \xE3\xA4\xA0\xAB\xF1\xAD, \xE2\xA0\xAA \xAA\xA0\xAA \xE3 \xAD\xA5\xA3\xAE \x8C\xA5\xE7-\xE3\xA1\xA8\xA9\xE6\xA0 \x8A\xE1\xA8\xAD\xA0!"; // "\v000\t000Этот персонаж не может быть удалён, так как у него Меч-убийца Ксина!"
+		return "\v000\t000\x8D\xA5\xAB\xEC\xA7\xEF \xE3\xA4\xA0\xAB\xA8\xE2\xEC \xAF\xA5\xE0\xE1\xAE\xAD\xA0\xA6\xA0 \xE1 \x8C\xA5\xE7\xAE\xAC-\xE3\xA1\xA8\xA9\xE6\xA5\xA9 \x8A\xE1\xA8\xAD\xA0!"; // "\v000\t000Нельзя удалить персонажа с Мечом-убийцей Ксина!"
 	}
 
 	const char *SURE_TO_DELETE_CHAR() {
@@ -1564,7 +1558,7 @@ public:
 	}
 
 	const char *SELECT_CLASS_BEFORE_SAVING() {
-		return "\v003\x3""c\x8F\xA5\xE0\xA5\xA4 \xE1\xAE\xE5\xE0\xA0\xAD\xA5\xAD\xA8\xA5\xAC \xA2\xEB\xA1\xA5\xE0\xA8\xE2\xA5 \xAA\xAB\xA0\xE1\xE1.\x3""l"; // "\v003\x3""cПеред сохранением выберите класс.\x3""l"
+		return "\v003\x3""c\x91\xAD\xA0\xE7\xA0\xAB\xA0 \xA2\xEB\xA1\xA5\xE0\xA8\xE2\xA5 \xAA\xAB\xA0\xE1\xE1.\x3l"; // "\v003\x3""cСначала выберите класс.\x3l"
 	}
 
 	const char *EXCHANGE_ATTR_WITH() {
@@ -1576,46 +1570,53 @@ public:
 		return _newCharSkillsOffset;
 	}
 
+	const int *NEW_CHAR_SKILLS_LEN() {
+		// The English lengths cut the Russian names: "Крестоно", "Воровств", "Чувство н".
+		// As in the Russian DOS World of Xeen: whole names, except "Чутьё направления",
+		// which is too wide and is shown as "Чутьё направ"
+		static const int _newCharSkillsLen[] = {11, 11, 0, 0, 12, 9, 9, 0, 12, 11};
+		return _newCharSkillsLen;
+	}
+
 	const char *COMBAT_DETAILS() {
 		return "\r\f00\x3""c\v000\t000\x2%s%s%s\x1"; // "\r\f00\x3""c\v000\t000\x2%s%s%s\x1"
 	}
 
 	const char *NOT_ENOUGH_TO_CAST() {
-		return "\x3""c\v000\x8D\xA5\xA4\xAE\xE1\xE2\xA0\xE2\xAE\xE7\xAD\xAE %s, \xE7\xE2\xAE\xA1\xEB \xA7\xA0\xAA\xAB\xA8\xAD\xA0\xE2\xEC %s"; // "\x3""c\v000Недостаточно %s, чтобы заклинать %s"
+		return "\x3""c\v000%s \xAD\xA5\xA4\xAE\xE1\xE2\xA0\xE2\xAE\xE7\xAD\xAE, \xE7\xE2\xAE\xA1\xEB \xA7\xA0\xAA\xAB\xA8\xAD\xA0\xE2\xEC %s"; // "\x3""c\v000%s недостаточно, чтобы заклинать %s"
 	}
 
 	const char **SPELL_CAST_COMPONENTS() {
-		static const char *_spellCastComponents[] = { "\xAE\xE7\xAA\xAE\xA2 \xAC\xA0\xA3\xA8\xA8", "\xA0\xAB\xAC\xA0\xA7\xAE\xA2" }; // "очков магии", "алмазов"
+		static const char *_spellCastComponents[] = { "\x8E\xE7\xAA\xAE\xA2 \xAC\xA0\xA3\xA8\xA8", "\x91\xA0\xAC\xAE\xE6\xA2\xA5\xE2\xAE\xA2" }; // "Очков магии", "Самоцветов"
 		return _spellCastComponents;
 	}
 
 	const char *CAST_SPELL_DETAILS() {
-		return "\r\x2\x3""c\v122\t013\f37\x87\fd\xA0\xAA\xAB\t040\f37\x8D\fd\xAE\xA2"  // "\r\x2\x3""c\v122\t013\f37З\fdакл\t040\f37Н\fdов"
-			   "\t067ESC\x1\t000\v000\x3""c\x87\xA0\xAA\xAB\xA8\xAD\xA0\xAD\xA8\xA5\n" // "\t067ESC\x1\t000\v000\x3""cЗаклинание\n"
-			   "\n"																	   // "\n"
-			   "%s\x3""c\n"															   // "%s\x3""c\n"
-			   "\n"																	   // "\n"
-			   "     \x83\xAE\xE2\xAE\xA2\xAE\xA5:\x3""c\n"							   // "     Готовое:\x3""c\n"
-			   "\n"																	   // "\n"
-			   "\f09%s\fd\x2\x3""l\n"												   // "\f09%s\fd\x2\x3""l\n"
-			   "\v082\x96\xA5\xAD\xA0\x3""r\t000%u/%u\x3""l\n"						   // "\v082Цена\x3""r\t000%u/%u\x3""l\n"
-			   "\x92\xA5\xAA \x8E\x8C\x3""r\t000%u\x1";								   // "Тек ОМ\x3""r\t000%u\x1";
+		return "\r\x2\x3""c\v122\t013\f37\x87\fd\xA0\xAA\xAB\t040\f37\x8D\fd\xAE\xA2\t067ESC\x1\t000\v000\x3""c\x87\xA0\xAA\xAB\xA8\xAD\xA0\xAD\xA8\xA5\n" // "\r\x2\x3""c\v122\t013\f37З\fdакл\t040\f37Н\fdов\t067ESC\x1\t000\v000\x3""cЗаклинание\n"
+			   "\n" // "\n"
+			   "%s\x3l\n" // "%s\x3l\n"
+			   "\n" // "\n"
+			   "\x83\xAE\xE2\xAE\xA2\xAE\xA5:\x3""c\n" // "Готовое:\x3""c\n"
+			   "\n" // "\n"
+			   "\f09%s\fd\x2\x3l\n" // "\f09%s\fd\x2\x3l\n"
+			   "\v082\x96\xA5\xAD\xA0\x3r\t000%u/%u\x3l\n" // "\v082Цена\x3r\t000%u/%u\x3l\n"
+			   "\x8C\xA0\xAD\xA0\x3r\t000%u\x1"; // "Мана\x3r\t000%u\x1"
 	}
 
 	const char *PARTY_FOUND() {
 		return "\x3""c\x8D\xA0\xA9\xA4\xA5\xAD\xAE:\n" // "\x3""cНайдено:\n"
 			   "\n"									   // "\n"
-			   "\x3""r\t000%lu \x87\xAE\xAB\n"		   // "\x3""r\t000%lu Зол\n"
-			   "%lu \x80\xAB\xAC\xA7";				   // "%lu Алмз";
+			   "\x3""r\t000%u \x87\xAE\xAB\n"		   // "\x3""r\t000%u Зол\n"
+			   "%u \x91\xAC\xE6";				   // "%u Смц";
 	}
 
 	const char *BACKPACKS_FULL_PRESS_KEY() {
 		return "\v007\f12\x82\xAD\xA8\xAC\xA0\xAD\xA8\xA5! \x90\xEE\xAA\xA7\xA0\xAA\xA8 \xAF\xA5\xE0\xA5\xAF\xAE\xAB\xAD\xA5\xAD\xEB!\fd\n" // "\v007\f12Внимание! Рюкзаки переполнены!\fd\n"
-			   "\x8D\xA0\xA6\xAC\xA8\xE2\xA5 \xAA\xAB\xA0\xA2\xA8\xE8\xE3";                                                                 // "Нажмите клавишу";
+			   "\x8D. \xAA\xAB\xA0\xA2\xA8\xE8\xE3"; // "Н. клавишу"
 	}
 
 	const char *HIT_A_KEY() {
-		return "\x3""l\v120\t000\x4""077\x3""c\f37\x8D. \xAA\xAB\xA0\xA2\xA8\xE8\xE3\fd"; // "\x3""l\v120\t000\x4""077\x3""c\f37Н. клавишу\fd"
+		return "\x3l\v120\t000\x4""077\x3""c\f37\x8D. \xAA\xAD\xAE\xAF\xAA\xE3\fd"; // "\x3l\v120\t000\x4""077\x3""c\f37Н. кнопку\fd"
 	}
 
 	const char *GIVE_TREASURE_FORMATTING() {
@@ -1647,12 +1648,12 @@ public:
 	}
 
 	const char *WHICH_ELEMENT1() {
-		return "\r\x3""c\x1\x8A\xA0\xAA\xA0\xEF \x91\xE2\xA8\xE5\xA8\xEF?\x2\v034\t014\f15\x8E\fd\xA3\xAE\xAD\xEC\t044" // "\r\x3""c\x1Какая Стихия?\x2\v034\t014\f15О\fdгонь\t044"
+		return "\r\x3""c\x1\x8A\xA0\xAA\xA0\xEF \x91\xE2\xA8\xE5\xA8\xEF?\x2\v034\t015\f15\x8E\fd\xA3\xAE\xAD\xEC\t044" // "\r\x3""c\x1Какая Стихия?\x2\v034\t015\f15О\fdгонь\t044"
 			   "\f15\x83\fd\xE0\xAE\xAC\t074\f15\x95\fd\xAE\xAB\xAE\xA4\t104\f15\x9F\fd\xA4\x1";					    // "\f15Г\fdром\t074\f15Х\fdолод\t104\f15Я\fdд\x1";
 	}
 
 	const char *WHICH_ELEMENT2() {
-		return "\r\x3""c\x8A\xA0\xAA\xA0\xEF \x91\xE2\xA8\xE5\xA8\xEF?\x2\v034\t014\f15\x8E\fd\xA3\xAE\xAD\xEC\t044" // "\r\x3""cКакая Стихия?\x2\v034\t014\f15О\fdгонь\t044"
+		return "\r\x3""c\x8A\xA0\xAA\xA0\xEF \x91\xE2\xA8\xE5\xA8\xEF?\x2\v034\t015\f15\x8E\fd\xA3\xAE\xAD\xEC\t044" // "\r\x3""cКакая Стихия?\x2\v034\t015\f15О\fdгонь\t044"
 			   "\f15\x83\fd\xE0\xAE\xAC\t074\f15\x95\fd\xAE\xAB\xAE\xA4\t104\f15\x9F\fd\xA4\x1";					 // "\f15Г\fdром\t074\f15Х\fdолод\t104\f15Я\fdд\x1";
 	}
 
@@ -1710,18 +1711,18 @@ public:
 		static const char *_monsterSpecialAttacks[] = {
 			"\x8D\xA5\xE2", "\x8C\xA0\xA3\xA8\xEF", "\x8E\xA3\xAD\xEF", "\x83\xE0\xAE\xAC\xA0", "\x95\xAE\xAB\xAE\xA4\xA0", "\x8E\xE2\xE0\xA0\xA2\xAB\xA5\xAD\xA8\xA5", "\x9D\xAD\xA5\xE0\xA3\xA8\xA8",								// "Нет", "Магия", "Огня", "Грома", "Холода", "Отравление", "Энергии",
 			"\x81\xAE\xAB\xA5\xA7\xAD\xEC", "\x81\xA5\xA7\xE3\xAC\xA8\xA5", "\x91\xAE\xAD", "\x8F\xE0\xAA\xAB\x8F\xE0\xA4\xAC", "\x82\xAB\xEE\xA1\xAB", "\x8E\xE1\xE3\xE8\x87\xA4\xAE\xE0", "\x8F\xE0\xAE\xAA\xAB\xEF\xE2\xA8\xA5",	// "Болезнь", "Безумие", "Сон", "ПрклПрдм", "Влюбл", "ОсушЗдор", "Проклятие",
-			"\x8F\xA0\xE0\xA0\xAB\xA8\xE7", "\x81\xA5\xE1\xE1\xAE\xA7\xAD", "\x91\xAC\xEF\xE2\xA5\xAD\xA8\xA5", "\x8B\xAE\xAC\x81\xE0\xAE\xAD", "\x91\xAB\xA0\xA1\xAE\xE1\xE2\xEC", "\x93\xAD\xA8\xE7\xE2\xAE\xA6",					// "Паралич", "Бессозн", "Смятение", "ЛомБрон", "Слабость", "Уничтож",
-			"\x82\xAE\xA7\xE0\xA0\xE1\xE2+5", "\x8C\xA5\xE0\xE2\xA2", "\x8A\xA0\xAC\xA5\xAD\xEC"																																	// "Возраст+5", "Мертв", "Камень"
+			"\x8F\xA0\xE0\xA0\xAB\xA8\xE7", "\x81\xA5\xE1\xE1\xAE\xA7\xAD", "\x91\xAC\xEF\xE2\xA5\xAD\xA8\xA5", "\x91\xAB\x8E\xE0\xE3\xA6", "\x91\xAB\xA0\xA1\xAE\xE1\xE2\xEC", "\x93\xAD\xA8\xE7\xE2\xAE\xA6",					// "Паралич", "Бессозн", "Смятение", "СлОруж", "Слабость", "Уничтож",
+			"\x82\xAE\xA7\xE0\xA0\xE1\xE2+5", "\x8C\xF1\xE0\xE2\xA2", "\x8A\xA0\xAC\xA5\xAD\xEC"																																	// "Возраст+5", "Мёртв", "Камень"
 		};
 		return _monsterSpecialAttacks;
 	}
 
 	const char *IDENTIFY_MONSTERS() {
-		return "\x8C\xAE\xAD\xE1\xE2\xE0\x3""c\t155\x8E\x87\t195\x8A\x87\t233#\x80\xE2\xA0\xAA\x3""r\t000\x8E\xE1\xAE\xA1\xAE\xA5%s%s%s"; // "Монстр\x3""c\t155ОЗ\t195КЗ\t233#Атак\x3""r\t000Особое%s%s%s"
+		return "\x8C\xAE\xAD\xE1\xE2\xE0\x3""c\t100\x8E\x87\t140\x8A\x87\t177#\x80\xE2\xA0\xAA\x3""r\t000\x8E\xE1\xAE\xA1\xAE\xA5%s%s%s"; // "Монстр\x3""c\t100ОЗ\t140КЗ\t177#Атак\x3""r\t000Особое%s%s%s"
 	}
 
 	const char *MOONS_NOT_ALIGNED() {
-		return "\x3""c\v012\t000\x8F\xAE\xAA\xA0 \xAB\xE3\xAD\xEB \xAD\xA5 \xA2\xE1\xE2\xA0\xAD\xE3\xE2 \xA2 \xE0\xEF\xA4, \xA2\xEB \xAD\xA5 \xE1\xAC\xAE\xA6\xA5\xE2\xA5 \xAF\xA5\xE0\xA5\xA9\xE2\xA8 \xAD\xA0 \x92\xF1\xAC\xAD\xE3\xEE \xE1\xE2\xAE\xE0\xAE\xAD\xE3 \x8A\xE1\xA8\xAD\xA0"; // "\x3""c\v012\t000Пока луны не встанут в ряд, вы не сможете перейти на Тёмную сторону Ксина"
+		return "\x3""c\v012\t000\x8B\xE3\xAD\xEB \xAD\xA5 \xA2\xEB\xE0\xAE\xA2\xAD\xA5\xAD\xEB. \x8F\xE0\xAE\xE5\xAE\xA4 \xAD\xA0 %s \x8A\xE1\xA8\xAD\xA0 \xAD\xA5\xA4\xAE\xE1\xE2\xE3\xAF\xA5\xAD"; // "\x3""c\v012\t000Луны не выровнены. Проход на %s Ксина недоступен"
 	}
 
 	const char *AWARDS_FOR() {
@@ -1734,7 +1735,7 @@ public:
 	}
 
 	const char *NO_AWARDS() {
-		return "\x3""c\x93 \xAF\xA5\xE0\xE1\xAE\xAD\xA0\xA6\xA0 \xAD\xA5\xE2 \xAD\xA0\xA3\xE0\xA0\xA4"; // "\x3""cУ персонажа нет наград"
+		return "\x3""c\x8D\xA5\xE2 \xAD\xA0\xA3\xE0\xA0\xA4"; // "\x3""cНет наград"
 	}
 
 	const char *WARZONE_BATTLE_MASTER() {
@@ -1754,7 +1755,8 @@ public:
 	}
 
 	const char *PICKS_THE_LOCK() {
-		return "\x3""c\v010%s %s \xA7\xA0\xAC\xAE\xAA!\n\x8D\xA0\xA6\xAC\xA8\xE2\xA5 \xAA\xAB\xA0\xA2\xA8\xE8\xE3."; // "\x3""c\v010%s %s замок!\nНажмите клавишу."
+		return "\x3""c\v010%s %s \xA7\xA0\xAC\xAE\xAA!\n" // "\x3""c\v010%s %s замок!\n"
+			   "\x8D. \xAA\xAB\xA0\xA2\xA8\xE8\xE3."; // "Н. клавишу."
 	}
 
 	const char **PICK_FORM() {
@@ -1763,7 +1765,8 @@ public:
 	}
 
 	const char *UNABLE_TO_PICK_LOCK() {
-		return "\x3""c\v010%s %s \xA2\xA7\xAB\xAE\xAC\xA0\xE2\xEC \xA7\xA0\xAC\xAE\xAA!\n\x8D\xA0\xA6\xAC\xA8\xE2\xA5 \xAA\xAB\xA0\xA2\xA8\xE8\xE3."; // "\x3""c\v010%s %s взломать замок!\nНажмите клавишу."
+		return "\x3""c\v010%s %s \xA2\xA7\xAB\xAE\xAC\xA0\xE2\xEC \xA7\xA0\xAC\xAE\xAA!\n" // "\x3""c\v010%s %s взломать замок!\n"
+			   "\x8D. \xAA\xAB\xA0\xA2\xA8\xE8\xE3."; // "Н. клавишу."
 	}
 
 	const char **UNABLE_TO_PICK_FORM() {
@@ -1804,11 +1807,11 @@ public:
 	}
 
 	const char *NO_LOADING_IN_COMBAT() {
-		return "\x8D\xA8\xAA\xA0\xAA\xA8\xE5 \xA7\xA0\xA3\xE0\xE3\xA7\xAE\xAA \xA2\xAE \xA2\xE0\xA5\xAC\xEF \xA1\xA8\xE2\xA2\xEB!"; // "Никаких загрузок во время битвы!"
+		return "\x8D\xA8\xAA\xA0\xAA\xA8\xE5 \xA7\xA0\xA3\xE0\xE3\xA7\xAE\xAA \xA2\xAE \xA2\xE0\xA5\xAC\xEF \xA1\xAE\xEF!"; // "Никаких загрузок во время боя!"
 	}
 
 	const char *NO_SAVING_IN_COMBAT() {
-		return "\x8D\xA8\xAA\xA0\xAA\xA8\xE5 \xE1\xAE\xE5\xE0\xA0\xAD\xA5\xAD\xA8\xA9 \xA2\xAE \xA2\xE0\xA5\xAC\xEF \xA1\xA8\xE2\xA2\xEB!"; // "Никаких сохранений во время битвы!"
+		return "\x8D\xA8\xAA\xA0\xAA\xA8\xE5 \xE1\xAE\xE5\xE0\xA0\xAD\xA5\xAD\xA8\xA9 \xA2\xAE \xA2\xE0\xA5\xAC\xEF \xA1\xAE\xEF!"; // "Никаких сохранений во время боя!"
 	}
 
 	const char *QUICK_FIGHT_TEXT() {
@@ -1825,34 +1828,35 @@ public:
 
 	const char **WORLD_END_TEXT() {
 		static const char *_worldEndText[] = {
-			"\n\n\n\n\n\n\n"
-			"Congratulations Adventurers!\n\n"
-			"Let the unification ceremony begin!",
-				("And so the call went out to the people throughout the lands of Xeen"
-				" that the prophecy was nearing completion."),
-				"They came in great numbers to witness the momentous occasion.",
-				"\v026The Dragon Pharoah presided over the ceremony.",
-				"\v026Queen Kalindra presented the Cube of Power.",
-				"\v026Prince Roland presented the Xeen Sceptre.",
-				"\v026Together, they placed the Cube of Power...",
-				"\v026and the Sceptre, onto the Altar of Joining.",
-				"With the prophecy complete, the two sides of Xeen were united as one",
+			"\n\n\n\n\n\n\x8C\xAE\xA8 \xAF\xAE\xA7\xA4\xE0\xA0\xA2\xAB\xA5\xAD\xA8\xEF,\n" // "\n\n\n\n\n\nМои поздравления,\n"
+			"\x88\xA7\xA1\xE0\xA0\xAD\xAD\xEB\xA5!\n" // "Избранные!\n"
+			"\n\x84\xA0 \xAD\xA0\xE7\xAD\xF1\xE2\xE1\xEF \xE6\xA5\xE0\xA5\xAC\xAE\xAD\xA8\xEF \xAE\xA1\xEA\xA5\xA4\xA8\xAD\xA5\xAD\xA8\xEF!", // "\nДа начнётся церемония объединения!"
+			"\x88\xE2\xA0\xAA, \xAF\xAE \xA2\xE1\xA5\xAC \xA7\xA5\xAC\xAB\xEF\xAC \x8A\xE1\xA8\xAD\xA0 \xAF\xAE\xE8\xF1\xAB \xA3\xAB\xA0\xE1 \xAE \xE2\xAE\xAC, \xE7\xE2\xAE \xAF\xE0\xAE\xE0\xAE\xE7\xA5\xE1\xE2\xA2\xAE \xA1\xAB\xA8\xA7\xA8\xE2\xE1\xEF \xAA \xA8\xE1\xAF\xAE\xAB\xAD\xA5\xAD\xA8\xEE.", // "Итак, по всем землям Ксина пошёл глас о том, что пророчество близится к исполнению."
+			"\x8D\xA0\xE0\xAE\xA4 \xAF\xE0\xA8\xE5\xAE\xA4\xA8\xAB \xA2 \xA1\xAE\xAB\xEC\xE8\xA8\xE5 \xAA\xAE\xAB\xA8\xE7\xA5\xE1\xE2\xA2\xA0\xE5, \xE7\xE2\xAE\xA1\xEB \xE1\xE2\xA0\xE2\xEC \xE1\xA2\xA8\xA4\xA5\xE2\xA5\xAB\xEF\xAC\xA8 \xED\xE2\xAE\xA3\xAE \xA3\xE0\xA0\xAD\xA4\xA8\xAE\xA7\xAD\xAE\xA3\xAE \xE1\xAE\xA1\xEB\xE2\xA8\xEF.", // "Народ приходил в больших количествах, чтобы стать свидетелями этого грандиозного события."
+			"\v002\x84\xE0\xA0\xAA\xAE\xAD \x94\xA0\xE0\xA0\xAE\xAD \xE0\xE3\xAA\xAE\xA2\xAE\xA4\xA8\xAB \n" // "\v002Дракон Фараон руководил \n"
+			" \xE6\xA5\xE0\xA5\xAC\xAE\xAD\xA8\xA5\xA9.", // " церемонией."
+			"\v026\x8A\xAE\xE0\xAE\xAB\xA5\xA2\xA0 \x8A\xA0\xAB\xA8\xAD\xA4\xE0\xA0 \xA2\xE0\xE3\xE7\xA8\xAB\xA0 \xA5\xAC\xE3 \x8A\xE3\xA1 \x82\xAB\xA0\xE1\xE2\xA8.", // "\v026Королева Калиндра вручила ему Куб Власти."
+			"\v026\x8F\xE0\xA8\xAD\xE6 \x90\xAE\xAB\xA0\xAD\xA4 \xA6\xA5 \xA2\xE0\xE3\xE7\xA8\xAB \xE1\xAA\xA8\xAF\xA5\xE2\xE0 \x8A\xE1\xA8\xAD\xA0.", // "\v026Принц Роланд же вручил скипетр Ксина."
+			"\v026\x82\xAC\xA5\xE1\xE2\xA5 \xAE\xAD\xA8 \xAF\xAE\xAC\xA5\xE1\xE2\xA8\xAB\xA8 \x8A\xE3\xA1 \x82\xAB\xA0\xE1\xE2\xA8...", // "\v026Вместе они поместили Куб Власти..."
+			"\v026\xA8 \x91\xAA\xA8\xAF\xA5\xE2\xE0 \xAD\xA0 \x80\xAB\xE2\xA0\xE0\xEC \xA5\xA4\xA8\xAD\xA5\xAD\xA8\xEF.", // "\v026и Скипетр на Алтарь единения."
+			"\n\x91 \xA8\xE1\xAF\xAE\xAB\xAD\xA5\xAD\xA8\xA5\xAC \xAF\xE0\xAE\xE0\xAE\xE7\xA5\xE1\xE2\xA2\xA0, \xA4\xA2\xA5 \xE1\xE2\xAE\xE0\xAE\xAD\xEB \x8A\xE1\xA8\xAD\xA0 \xAE\xA1\xEA\xA5\xA4\xA8\xAD\xA8\xAB\xA8\xE1\xEC \xA2 \xA5\xA4\xA8\xAD\xAE\xA5 \xE6\xA5\xAB\xAE\xA5.", // "\nС исполнением пророчества, две стороны Ксина объединились в единое целое."
 		};
 		return _worldEndText;
 	}
 
 	const char *WORLD_CONGRATULATIONS() {
-		return "\x3"
-			   "cCongratulations\n\n"
-			   "Your Final Score is:\n\n"
-			   "%010lu\n"
-			   "\x3l\n"
-			   "Please send this score to the Ancient's Headquarters where "
-			   "you'll be added to the Hall of Legends!\n\n"
-			   "Ancient's Headquarters\n"
-			   "New World Computing, Inc.\n"
-			   "P.O. Box 4302\n"
-			   "Hollywood, CA 90078";
+		return "\x3""c\x8F\xAE\xA7\xA4\xE0\xA0\xA2\xAB\xEF\xA5\xAC!\n" // "\x3""cПоздравляем!\n"
+			   "\n" // "\n"
+			   "\x82\xA0\xE8 \xE0\xA5\xA7\xE3\xAB\xEC\xE2\xA0\xE2:\n" // "Ваш результат:\n"
+			   "\n" // "\n"
+			   "%010u\n" // "%010u\n"
+			   "\x3l\n" // "\x3l\n"
+			   "\x82\xA0\xE8\xA8 \xA4\xAE\xE1\xE2\xA8\xA6\xA5\xAD\xA8\xEF \xA2\xAD\xA5\xE1\xA5\xAD\xEB \xA2 \x87\xA0\xAB \x8B\xA5\xA3\xA5\xAD\xA4 \xE8\xE2\xA0\xA1-\xAA\xA2\xA0\xE0\xE2\xA8\xE0\xEB \x84\xE0\xA5\xA2\xAD\xA8\xE5!\n" // "Ваши достижения внесены в Зал Легенд штаб-квартиры Древних!\n"
+			   "\n" // "\n"
+			   "\x91\xA2\xEF\xA7\xA0\xE2\xEC\xE1\xEF \xE1 \"\x81\xEE\xE0\xAE\n" // "Связаться с "Бюро\n"
+			   "\xAF\xA5\xE0\xA5\xA2\xAE\xA4\xAE\xA2 \xE1\xE2\xA0\xE0\xEB\xE5 \xA8\xA3\xE0\" \n" // "переводов старых игр" \n"
+			   "\xAC\xAE\xA6\xAD\xAE \xAF\xAE \xA0\xA4\xE0\xA5\xE1\xE3: \n" // "можно по адресу: \n"
+			   "translate@old-games.ru"; // "translate@old-games.ru"
 	}
 
 	const char *WORLD_CONGRATULATIONS2() {
@@ -1865,21 +1869,11 @@ public:
 	}
 
 	const char *CLOUDS_CONGRATULATIONS1() {
-		return "\f23\x3l"
-			   "\v000\t000Please send this score to the Ancient's Headquarters "
-			   "where you'll be added to the Hall of Legends!\f33\x3"
-			   "c"
-			   "\v070\t000Press a Key";
+		return "\f23\x3l\v000\t000\x82\xA0\xE8\xA8 \xA4\xAE\xE1\xE2\xA8\xA6\xA5\xAD\xA8\xEF \xA2\xAD\xA5\xE1\xA5\xAD\xEB \xA2 \x87\xA0\xAB \x8B\xA5\xA3\xA5\xAD\xA4 \xE8\xE2\xA0\xA1-\xAA\xA2\xA0\xE0\xE2\xA8\xE0\xEB \x84\xE0\xA5\xA2\xAD\xA8\xE5!\f33\x3""c\v070\t000\x8D\xA0\xA6\xAC\xA8\xE2\xA5 \xAA\xAB\xA0\xA2\xA8\xE8\xE3"; // "\f23\x3l\v000\t000Ваши достижения внесены в Зал Легенд штаб-квартиры Древних!\f33\x3c\v070\t000Нажмите клавишу"
 	}
 
 	const char *CLOUDS_CONGRATULATIONS2() {
-		return "\f23\x3l"
-			   "\v000\t000Ancient's Headquarters\n"
-			   "New World Computing, Inc.\n"
-			   "P.O. Box 4302\n"
-			   "Hollywood, CA 90078-4302\f33\x3"
-			   "c"
-			   "\v070\t000Press a Key";
+		return "\f23\x3l\v000\t000\x91\xA2\xEF\xA7\xA0\xE2\xEC\xE1\xEF \xE1 \"\x81\xEE\xE0\xAE \xAF\xA5\xE0\xA5\xA2\xAE\xA4\xAE\xA2 \xE1\xE2\xA0\xE0\xEB\xE5 \xA8\xA3\xE0\" \xAC\xAE\xA6\xAD\xAE \xAF\xAE \xA0\xA4\xE0\xA5\xE1\xE3: translate@old-games.ru\f33\x3""c\v070\t000\x8D\xA0\xA6\xAC\xA8\xE2\xA5 \xAA\xAB\xA0\xA2\xA8\xE8\xE3"; // "\f23\x3l\v000\t000Связаться с \"Бюро переводов старых игр\" можно по адресу: translate@old-games.ru\f33\x3c\v070\t000Нажмите клавишу"
 	}
 
 	const char **GOOBER() {
@@ -1905,45 +1899,37 @@ public:
 	}
 
 	const char *DARKSIDE_ENDING1() {
-		return "\n\x3"
-			   "cCongratulations\n"
-			   "\n"
-			   "Your Final Score is:\n"
-			   "\n"
-			   "%010lu\n"
-			   "\x3"
-			   "l\n"
-			   "Please send this score to the Ancient's Headquarters "
-			   "where you'll be added to the Hall of Legends!\n"
-			   "\n"
-			   "Ancient's Headquarters\n"
-			   "New World Computing, Inc.\n"
-			   "P.O. Box 4302\n"
-			   "Hollywood, CA 90078";
+		return "\n" // "\n"
+			   "\x3""c\x8F\xAE\xA7\xA4\xE0\xA0\xA2\xAB\xEF\xA5\xAC!\n" // "\x3""cПоздравляем!\n"
+			   "\n" // "\n"
+			   "\x82\xA0\xE8 \xE0\xA5\xA7\xE3\xAB\xEC\xE2\xA0\xE2:\n" // "Ваш результат:\n"
+			   "\n" // "\n"
+			   "%010u\n" // "%010u\n"
+			   "\x3l\n" // "\x3l\n"
+			   "\x82\xA0\xE8\xA8 \xA4\xAE\xE1\xE2\xA8\xA6\xA5\xAD\xA8\xEF \xA2\xAD\xA5\xE1\xA5\xAD\xEB \xA2 \x87\xA0\xAB \x8B\xA5\xA3\xA5\xAD\xA4 \xE8\xE2\xA0\xA1-\xAA\xA2\xA0\xE0\xE2\xA8\xE0\xEB \x84\xE0\xA5\xA2\xAD\xA8\xE5!\n" // "Ваши достижения внесены в Зал Легенд штаб-квартиры Древних!\n"
+			   "\n" // "\n"
+			   "\x91\xA2\xEF\xA7\xA0\xE2\xEC\xE1\xEF \xE1 \"\x81\xEE\xE0\xAE\n" // "Связаться с "Бюро\n"
+			   "\xAF\xA5\xE0\xA5\xA2\xAE\xA4\xAE\xA2 \xE1\xE2\xA0\xE0\xEB\xE5 \xA8\xA3\xE0\" \n" // "переводов старых игр" \n"
+			   "\xAC\xAE\xA6\xAD\xAE \xAF\xAE \xA0\xA4\xE0\xA5\xE1\xE3: \n" // "можно по адресу: \n"
+			   "translate@old-games.ru"; // "translate@old-games.ru"
 	}
 
 	const char *DARKSIDE_ENDING2() {
-		return "\n"
-			   "Adventurers,\n"
-			   "\n"
-			   "I will save your game in Castleview.\n"
-			   "\n"
-			   "The World of Xeen still needs you!\n"
-			   "\n"
-			   "Load your game afterwards and come visit me in the "
-			   "Great Pyramid for further instructions";
+		return "\n\x88\xA7\xA1\xE0\xA0\xAD\xAD\xEB\xA5,\n" // "\nИзбранные,\n"
+		       "\n\x9F \xE1\xAE\xE5\xE0\xA0\xAD\xA8\xAB \xA2\xA0\xE8\xE3 \xA8\xA3\xE0\xE3 \xA2 \x8A\xA0\xE1\xAB\xA2\xEC\xEE.\n" // "\nЯ сохранил вашу игру в Каслвью.\n"
+		       "\n\x8C\xA8\xE0 \x8A\xE1\xA8\xAD\xA0 \xA2\xE1\xF1 \xA5\xE9\xF1 \xA2 \xA2\xA0\xE1 \xAD\xE3\xA6\xA4\xA0\xA5\xE2\xE1\xEF!\n" // "\nМир Ксина всё ещё в вас нуждается!\n"
+		       "\n\x87\xA0\xA3\xE0\xE3\xA7\xA8\xE2\xA5 \xA8\xA3\xE0\xE3 \xA8\n" // "\nЗагрузите игру и\n"
+		       "\xAD\xA0\xA2\xA5\xE1\xE2\xA8\xE2\xA5 \xAC\xA5\xAD\xEF \xA2\n" // "навестите меня в\n"
+		       "\x82\xA5\xAB\xA8\xAA\xAE\xA9 \xAF\xA8\xE0\xA0\xAC\xA8\xA4\xA5 \xA4\xAB\xEF\n" // "Великой пирамиде для\n"
+		       "\xA4\xA0\xAB\xEC\xAD\xA5\xA9\xE8\xA8\xE5 \xA8\xAD\xE1\xE2\xE0\xE3\xAA\xE6\xA8\xA9"; // "дальнейших инструкций"
 	}
 
 	const char *PHAROAH_ENDING_TEXT1() {
-		return "\fd\v001\t001%s\x3"
-			   "c\t000\v180Press a Key!\x3"
-			   "l";
+		return "\fd\v001\t001%s\x3""c\t000\v180\x8D\xA0\xA6\xAC\xA8\xE2\xA5 \xAA\xAB\xA0\xA2\xA8\xE8\xE3!\x3l"; // "\fd\v001\t001%s\x3c\t000\v180Нажмите клавишу!\x3l"
 	}
 
 	const char *PHAROAH_ENDING_TEXT2() {
-		return "\f04\v000\t000%s\x3"
-			   "c\t000\v180Press a Key!\x3"
-			   "l\fd";
+		return "\f04\v000\t000%s\x3""c\t000\v180\x8D\xA0\xA6\xAC\xA8\xE2\xA5 \xAA\xAB\xA0\xA2\xA8\xE8\xE3!\x3l\fd"; // "\f04\v000\t000%s\x3c\t000\v180Нажмите клавишу!\x3l\fd"
 	}
 
 	const char **CLOUDS_MAE_NAMES() {	// mae.cld
@@ -2014,6 +2000,7 @@ public:
 			"\xA3\xA8\xA3\xA0\xAD\xE2\xA0 ",                                 //гиганта
 			"\xA3\xE0\xAE\xAC\xA0 ",                                         //грома
 			"\xAC\xAE\xE9\xA8 ",                                             //мощи
+			"\xAC\xAE\xA3\xE3\xE9\xA5\xE1\xE2\xA2\xA0 ",                     //могущества
 			"\xA4\xE0\xA0\xAA\xAE\xAD\xA0 ",                                 //дракона
 			"\xE4\xAE\xE2\xAE\xAD\xA0 ",                                     //фотона
 			"\xE3\xAC\xA0 ",                                                 //ума
@@ -2027,7 +2014,6 @@ public:
 			"\xE1\xA8\xAC\xAF\xA0\xE2\xA8\xA8 ",                             //симпатии
 			"\xA4\xE0\xE3\xA6\xA1\xEB ",                                     //дружбы
 			"\xAE\xA1\xA0\xEF\xAD\xA8\xEF ",                                 //обаяния
-			"\xE2\xA0\xAB\xA8\xE1\xAC\xA0\xAD ",                             //талисман
 			"\xE1\xA8\xAB\xEB \xA4\xE3\xE5\xA0 ",                            //силы духа
 			"\xE5\xA0\xE0\xA8\xA7\xAC\xEB ",                                 //харизмы
 			"\xAB\xA8\xA4\xA5\xE0\xE1\xE2\xA2\xA0 ",                         //лидерства
@@ -2113,7 +2099,7 @@ public:
 			"\xAB\xA0\xA2\xAE\xA2\xAE\xA5 \xAE\xA7\xA5\xE0\xAE",                                                       // лавовое озеро
 			"\xA1\xA0\xE1\xE1\xA5\xA9\xAD \xAA\xE0\xA0\xE1\xAD\xAE\xA9 \xE0\xA5\xAA\xA8",                              // бассейн красной реки
 			"\xA6\xA0\xA1\xEC\xA8 \xAB\xE3\xA3\xA0",                                                                   // жабьи луга
-			"\xA2\xA5\xE7\xAD\xAE \xE6\xA2\xA5\xE2\xE3\xE9\xA8\xA9 \xE4\xE0\xE3\xAA\xE2\xAE\xA2\xEB\xA9 \xE1\xA0\xA4", // вечно цветущий фруктовый сад
+			"\xA2\xA5\xE7\xAD\xAE\xE6\xA2\xA5\xE2\xE3\xE9\xA8\xA9 \xE4\xE0\xE3\xAA\xE2\xAE\xA2\xEB\xA9 \xE1\xA0\xA4", // вечноцветущий фруктовый сад
 			"\xAB\xA5\xE1 \xA6\xA8\xA2\xEB\xE5 \xAC\xA5\xE0\xE2\xA2\xA5\xE6\xAE\xA2",                                  // лес живых мертвецов
 			"\xA2\xAE\xAB\xE8\xA5\xA1\xAD\xEB\xA9 \xAB\xA5\xE1",                                                       // волшебный лес
 			"\xAB\xA5\xE1 \xE2\xE0\xAE\xAB\xAB\xA5\xA9",                                                               // лес троллей
@@ -2243,8 +2229,8 @@ public:
 	const char **CLOUDS_MONSTERS() {	// monsters.cld
 		static const char *_monsters[91] = {
 			"\x91\xAB\xA8\xA7\xA5\xAD\xEC ",                                               // Слизень
-			"\x81\xAE\xAB\xEC\xE8\xA0\xEF \xAB\xA5\xE2\xE3\xE7\xA0\xEF \xAC\xEB\xE8\xEC ", // Большая летучая мышь
-			"\x97\xE3\xA4\xAE\xA2\xA8\xE9\xAD\xA0\xEF \xE1\xA0\xE0\xA0\xAD\xE7\xA0 ",      // Чудовищная саранча
+			"\x81\xAE\xAB\xEC\xE8\xA0\xEF \xAD\xAE\xE7\xAD\xA8\xE6\xA0 ", // "Большая ночница "
+			"\x90\xAE\xAA\xAE\xA2\xA0\xEF \xE1\xA0\xE0\xA0\xAD\xE7\xA0 ", // "Роковая саранча "
 			"\x81\xAE\xAB\xEC\xE8\xA0\xEF \xA7\xAC\xA5\xEF ",                              // Большая змея
 			"\x83\xA8\xA3\xA0\xAD\xE2\xE1\xAA\xA8\xA9 \xAF\xA0\xE3\xAA ",                  // Гигантский паук
 			"\x83\xAE\xA1\xAB\xA8\xAD ",                                                   // Гоблин
@@ -2258,14 +2244,14 @@ public:
 			"\x8E\xA3\xE0\xAE\xAC\xAD\xA0\xEF \xA6\xA0\xA1\xA0 ",                          // Огромная жаба
 			"\x87\xAB\xA0\xEF \xA2\xA5\xA4\xEC\xAC\xA0 ",                                  // Злая ведьма
 			"\x90\xAE\xA9 \xAD\xA0\xE1\xA5\xAA\xAE\xAC\xEB\xE5 ",                          // Рой насекомых
-			"\x8A\xAE\xE0\xAE\xAB\xA5\xA2\xA0 \xAD\xA5\xE2\xAE\xAF\xEB\xE0\xA5\xA9 ",      // Королева нетопырей
+			"\x8A\xAE\xE0\xAE\xAB\xA5\xA2\xA0 \xAD\xAE\xE7\xAD\xA8\xE6 ", // "Королева ночниц "
 			"\x8A\xAB\xA8\xE0\xA8\xAA \x9F\xAA\xA0 ",                                      // Клирик Яка
 			"\x90\xA0\xA7\xA1\xAE\xA9\xAD\xA8\xAA ",                                       // Разбойник
-			"\x81\xAE\xAB\xEC\xE8\xAE\xA9 \xE1\xAA\xAE\xE0\xAF\xA8\xAE\xAD ",              // Большой скорпион
+			"\x91\xAA\xAE\xE0\xAF\xA8\xAE\xAD-\xA3\xA8\xA3\xA0\xAD\xE2 ", // "Скорпион-гигант "
 			"\x83\xA0\xE0\xAF\xA8\xEF ",                                                   // Гарпия
 			"\x91\xE2\xE0\xA0\xA6 ",                                                       // Страж
 			"\x8F\xA8\xAA\xE1\xA8-\xE3\xA1\xA8\xA9\xE6\xA0 ",                              // Пикси-убийца
-			"\x86\xA0\xAB\xEF\xE9\xA8\xA5 \xAD\xA0\xE1\xA5\xAA\xAE\xAC\xEB\xA5 ",          // Жалящие насекомые
+			"\x86\xA0\xAB\xAE\xAA\xE0\xEB\xAB\xEB ", // "Жалокрылы "
 			"\x8D\xA8\xAD\xA4\xA7\xEF ",                                                   // Ниндзя
 			"\x86\xE0\xA5\xE6 \x9F\xAA\xA0 ",                                              // Жрец Яка
 			"\x8A\xE0\xEB\xAB\xA0\xE2\xEB\xA5 \xE1\xE2\xE3\xAF\xAD\xA8 ",                  // Крылатые ступни
@@ -2286,7 +2272,7 @@ public:
 			"\x8B\xA8\xE7 \x9F\xAA\xA0 ",                                                  // Лич Яка
 			"\x8A\xAE\xAB\xA4\xE3\xAD ",                                                   // Колдун
 			"\x92\xF1\xAC\xAD\xEB\xA9 \xAB\xE3\xE7\xAD\xA8\xAA ",                          // Тёмный лучник
-			"\x84\xA5\xE0\xA5\xA2\xEF\xAD\xAD\xEB\xA9 \xA3\xAE\xAB\xA5\xAC ",              // Деревянный голем
+			"\x84\xE0\xA5\xA2\xA5\xE1\xAD\xEB\xA9 \xA3\xAE\xAB\xA5\xAC ", // "Древесный голем "
 			"\x82\xA0\xE0\xA2\xA0\xE0 ",                                                   // Варвар
 			"\x91\xE2\xE0\xA0\xA6 \xA7\xA0\xAC\xAA\xA0 ",                                  // Страж замка
 			"\x83\xAE\xE0\xA3\xE3\xAB\xEC\xEF ",                                           // Горгулья
@@ -2303,7 +2289,7 @@ public:
 			"\x86\xA5\xAB\xA5\xA7\xAD\xEB\xA9 \xA3\xAE\xAB\xA5\xAC ",                      // Железный голем
 			"\x82\xAE\xA4\xAD\xEB\xA9 \xA4\xE0\xA0\xAA\xAE\xAD ",                          // Водный дракон
 			"\x8D\xA5\xA1\xA5\xE1\xAD\xEB\xA9 \xA3\xAE\xAB\xA5\xAC ",                      // Небесный голем
-			"\x8A\xA8\xE1\xAB\xAE\xE2\xAD\xEB\xA9 \xA4\xE0\xA0\xAA\xAE\xAD ",              // Кислотный дракон
+			"\x8A\xA8\xE1\xAB\xAE\xE2\xAD\xEB\xA9 \xA4\xE0\xA5\xA9\xAA ", // "Кислотный дрейк "
 			"\x91\xE2\xE0\xA0\xA6 \x8A\xE1\xA8\xAD\xA0 ",                                  // Страж Ксина
 			"\x8A\xAB\xAE\xAD \x84\xA0\xE0\xA7\xAE\xA3\xA0 ",                              // Клон Дарзога
 			"\x84\xA5\xAC\xAE\xAD ",                                                       // Демон
@@ -2319,14 +2305,14 @@ public:
 			"\x91\xE2\xA0\xE0\xE8\xA8\xAD\xA0 \xAA\xAB\xA0\xAD\xA0 ",                      // Старшина клана
 			"\x8A\xAE\xE0\xAE\xAB\xEC \xAA\xAB\xA0\xAD\xA0 ",                              // Король клана
 			"\x91\xE2\xA0\xE0\xE8\xA0\xEF \xA2\xA5\xA4\xEC\xAC\xA0 ",                      // Старшая ведьма
-			"\x8F\xE0\xA8\xA7\xE0\xA0\xE7\xAD\xEB\xA9 \xE1\xAA\xA5\xAB\xA5\xE2 ",          // Призрачный скелет
+			"\x8F\xE0\xA8\xA7\xE0\xA0\xAA \xE1\xAA\xA5\xAB\xA5\xE2\xA0 ", // "Призрак скелета "
 			"\x8F\xAE\xAB\xE2\xA5\xE0\xA4\xE3\xE0 ",                                       // Полтердур
-			"\x8F\xE0\xA8\xA7\xE0\xA0\xE7\xAD\xEB\xA9 \xA2\xE1\xA0\xA4\xAD\xA8\xAA ",      // Призрачный всадник
-			"\x83\xAB\xA0\xA2\xA0\xE0\xEC \xE0\xA0\xA7\xA1\xAE\xA9\xAD\xA8\xAA\xAE\xA2 ",  // Главарь разбойников
+			"\x84\xE3\xE5 \xA2\xE1\xA0\xA4\xAD\xA8\xAA\xA0 ", // "Дух всадника "
+			"\x98\xA5\xE4 \xE0\xA0\xA7\xA1\xAE\xA9\xAD\xA8\xAA\xAE\xA2 ", // "Шеф разбойников "
 			"\x8A\xAE\xE0\xAE\xAB\xA5\xA2\xA0 \xA3\xA0\xE0\xAF\xA8\xA9 ",                  // Королева гарпий
 			"\x8A\xA0\xAF\xA8\xE2\xA0\xAD \x9F\xAD\xEC ",                                  // Капитан Янь
 			"\x8C\xA0\xA3\xA8\xE1\xE2\xE0 \x9F\xAA ",                                      // Магистр Як
-			"\x8A\xAE\xE0\xAE\xAB\xA5\xA2\xE1\xAA\xA8\xA9 \xE1\xE2\xE0\xA0\xA6 ",          // Королевский страж
+			"\x91\xE2\xE0\xA0\xA6 \xAA\xAE\xE0\xAE\xAB\xEF ", // "Страж короля "
 			"\x83\xAB\xA0\xA2\xA0 \xE1\xA5\xAA\xE2\xEB ",                                  // Глава секты
 			"\x83\xE0\xA0\xE4 \x84\xE0\xA0\xAA\xAE ",                                      // Граф Драко
 			"\x84\xA0\xE0\xA7\xAE\xA3 ",                                                   // Дарзог
@@ -2339,7 +2325,7 @@ public:
 
 	const char **CLOUDS_SPELLS() {	// spells.cld
 		static const char *_spells[77] = {
-			"\x90\xA0\xE1\xAF\xEB\xAB\xA5\xAD\xA8\xA5 \xAA\xA8\xE1\xAB\xAE\xE2\xEB ", // Распыление кислоты
+			"\x82\xE1\xAF\xAB\xA5\xE1\xAA \xAA\xA8\xE1\xAB\xAE\xE2\xEB ", // "Всплеск кислоты "
 			"\x8F\xE0\xAE\xA1\xE3\xA6\xA4\xA5\xAD\xA8\xA5 ",                          // Пробуждение
 			"\x8F\xAE\xA2\xA5\xAB\xA8\xE2\xA5\xAB\xEC \xA7\xA2\xA5\xE0\xA5\xA9 ",     // Повелитель зверей
 			"\x81\xAB\xA0\xA3\xAE\xE1\xAB\xAE\xA2\xA5\xAD\xA8\xA5 ",                  // Благословение
@@ -2396,11 +2382,11 @@ public:
 			"\x91\xA2\xA5\xE2 \xAF\xE0\xA8\xA7\xAC\xEB ",                             // Свет призмы
 			"\x87\xA0\xE9\xA8\xE2\xA0 \xAE\xE2 \xE1\xE2\xA8\xE5\xA8\xA9 ",            // Защита от стихий
 			"\x8E\xA6\xA8\xA2\xAB\xA5\xAD\xA8\xA5 \xAC\xF1\xE0\xE2\xA2\xEB\xE5 ",     // Оживление мёртвых
-			"\x8F\xA5\xE0\xA5\xA7\xA0\xE0\xEF\xA4\xAA\xA0 \xAF\xE0\xA5\xA4\xAC. ",    // Перезарядка предм.
+			"\x8F\xAE\xA4\xA7\xA0\xE0\xEF\xA4\xAA\xA0 \xAF\xE0\xA5\xA4\xAC. ", // "Подзарядка предм. "
 			"\x82\xAE\xE1\xAA\xE0\xA5\xE8\xA5\xAD\xA8\xA5 ",                          // Воскрешение
 			"\x8B\xA5\xE7\xA5\xAD\xA8\xA5 \xE1\xAB\xA0\xA1\xAE\xE1\xE2\xA8 ",         // Лечение слабости
 			"\x98\xE0\xA0\xAF\xAD\xA5\xAB\xEC ",                                      // Шрапнель
-			"\x93\xE1\xEB\xAF\xAB\xA5\xAD\xA8\xA5 ",                                  // Усыпление
+			"\x91\xAE\xAD ", // "Сон "
 			"\x88\xE1\xAA\xE0\xEB ",                                                  // Искры
 			"\x82\xA7\xE0\xEB\xA2 \xA7\xA2\xA5\xA7\xA4\xEB ",                         // Взрыв звезды
 			"\x88\xA7 \xAA\xA0\xAC\xAD\xEF \xA2 \xAF\xAB\xAE\xE2\xEC ",               // Из камня в плоть
@@ -2551,7 +2537,7 @@ public:
 			int KEY_DEP()        { return Common::KEYCODE_d; }
 			int KEY_WITH()       { return Common::KEYCODE_c; }
 			int KEY_GOLD()       { return Common::KEYCODE_p; }
-			int KEY_GEMS()       { return Common::KEYCODE_f; }
+			int KEY_GEMS()       { return Common::KEYCODE_c; }
 			int KEY_BROWSE()     { return Common::KEYCODE_c; }
 			int KEY_BUY_SPELLS() { return Common::KEYCODE_r; }
 			int KEY_SPELL_INFO() { return Common::KEYCODE_j; }

@@ -122,9 +122,13 @@ void Quests::execute() {
 					}
 
 					if (multiFlag) {
+						// The English plural suffix doesn't fit Russian names: the original
+						// Russian executable prints a space for any count
+						bool plural = party._questItems[idx] != 1 &&
+							Common::RU_RUS != g_vm->getLanguage();
 						lines[count++] = Common::String::format("%d %s%c",
 							party._questItems[idx], questItemNames[idx],
-							party._questItems[idx] == 1 ? ' ' : 's');
+							plural ? 's' : ' ');
 					} else {
 						lines[count++] = questItemNames[idx];
 					}

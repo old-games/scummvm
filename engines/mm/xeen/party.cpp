@@ -1526,33 +1526,31 @@ bool Party::giveExt(int mode1, uint val1, int mode2, uint val2, int mode3, uint 
 			Character &c = _activeParty[charId];
 			obj._frame = 1;
 
-			if (obj._position.x != 20) {
-				if (g_vm->getRandomNumber(1, 4) == 1) {
-					combat.giveCharDamage(map.mazeData()._trapDamage,
-						(DamageType)_vm->getRandomNumber(0, 6), charId);
-				}
+			if (g_vm->getRandomNumber(1, 4) == 1) {
+				combat.giveCharDamage(map.mazeData()._trapDamage,
+					(DamageType)_vm->getRandomNumber(0, 6), charId);
+			}
 
-				int unlockBox = map.mazeData()._difficulties._unlockBox;
-				if ((c.getThievery() + _vm->getRandomNumber(1, 20)) >= unlockBox) {
-					scripts._animCounter++;
-					g_vm->_mode = MODE_7;
-					c._experience += c.getCurrentLevel() * unlockBox * 10;
+			int unlockBox = map.mazeData()._difficulties._unlockBox;
+			if ((c.getThievery() + _vm->getRandomNumber(1, 20)) >= unlockBox) {
+				scripts._animCounter++;
+				g_vm->_mode = MODE_7;
+				c._experience += c.getCurrentLevel() * unlockBox * 10;
 
-					sound.playFX(10);
-					intf.draw3d(true, false);
-					Common::String msg = Common::String::format(Res.PICKS_THE_LOCK, c._name.c_str(), getPickLockForm(c));
-					ErrorScroll::show(g_vm, msg, WT_NONFREEZED_WAIT);
-				} else {
-					sound.playFX(21);
+				sound.playFX(10);
+				intf.draw3d(true, false);
+				Common::String msg = Common::String::format(Res.PICKS_THE_LOCK, c._name.c_str(), getPickLockForm(c));
+				ErrorScroll::show(g_vm, msg, WT_NONFREEZED_WAIT);
+			} else {
+				sound.playFX(21);
 
-					obj._frame = 0;
-					scripts._animCounter = 0;
-					Common::String msg = Common::String::format(Res.UNABLE_TO_PICK_LOCK, c._name.c_str(), getUnablePickLockForm(c));
-					ErrorScroll::show(g_vm, msg, WT_NONFREEZED_WAIT);
+				obj._frame = 0;
+				scripts._animCounter = 0;
+				Common::String msg = Common::String::format(Res.UNABLE_TO_PICK_LOCK, c._name.c_str(), getUnablePickLockForm(c));
+				ErrorScroll::show(g_vm, msg, WT_NONFREEZED_WAIT);
 
-					scripts._animCounter = 255;
-					return true;
-				}
+				scripts._animCounter = 255;
+				return true;
 			}
 			break;
 		}
