@@ -284,11 +284,28 @@ bool InventoryItems::isFull() const {
 	return !operator[](size() - 1).empty();
 }
 
+/**
+ * Uppercases a letter of an item name. The Russian versions use CP866, which
+ * toupper() doesn't handle, so their item names stayed lowercase
+ */
+static char capitalizeLetter(char c) {
+	if (Common::RU_RUS == g_vm->getLanguage()) {
+		byte b = (byte)c;
+		if (b >= 0xA0 && b <= 0xAF)			// а-п -> А-П
+			return (char)(b - 0x20);
+		if (b >= 0xE0 && b <= 0xEF)			// р-я -> Р-Я
+			return (char)(b - 0x50);
+		if (b == 0xF1)						// ё -> Ё
+			return (char)0xF0;
+	}
+	return toupper(c);
+}
+
 void InventoryItems::capitalizeItem(Common::String &name) {
 	if (name[3] == '\f')
-		name.setChar(toupper(name[6]), 6);
+		name.setChar(capitalizeLetter(name[6]), 6);
 	else
-		name.setChar(toupper(name[3]), 3);
+		name.setChar(capitalizeLetter(name[3]), 3);
 }
 
 const char *InventoryItems::getMaeName(int material) {
