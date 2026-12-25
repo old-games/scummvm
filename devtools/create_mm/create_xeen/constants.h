@@ -183,7 +183,7 @@ public:
 	static const int RESTRICTION_OFFSETS[4];
 	static const int ITEM_RESTRICTIONS[86];
 	static const int NEW_CHAR_SKILLS[10];
-	static const int NEW_CHAR_SKILLS_LEN[10];
+	static const int DEFAULT_NEW_CHAR_SKILLS_LEN[10];
 	static const int NEW_CHAR_RACE_SKILLS[10];
 	static const int RACE_MAGIC_RESISTENCES[5];
 	static const int RACE_FIRE_RESISTENCES[5];
@@ -410,6 +410,8 @@ public:
 	virtual const char  *SELECT_CLASS_BEFORE_SAVING() = 0;
 	virtual const char  *EXCHANGE_ATTR_WITH() = 0;
 	virtual const int *NEW_CHAR_SKILLS_OFFSET() = 0;
+	// Lengths of the class skill names shown when creating a character
+	virtual const int *NEW_CHAR_SKILLS_LEN() { return DEFAULT_NEW_CHAR_SKILLS_LEN; }
 	virtual const char  *COMBAT_DETAILS() = 0;
 	virtual const char  *NOT_ENOUGH_TO_CAST() = 0;
 	virtual const char **SPELL_CAST_COMPONENTS() = 0;

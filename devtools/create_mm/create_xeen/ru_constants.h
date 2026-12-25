@@ -1570,6 +1570,13 @@ public:
 		return _newCharSkillsOffset;
 	}
 
+	const int *NEW_CHAR_SKILLS_LEN() {
+		// The English lengths cut the Russian names: "Крестоно", "Воровств", "Чувство н".
+		// Whole names, except "Чутьё направления", which is too wide (as "Direction")
+		static const int _newCharSkillsLen[] = {9, 11, 0, 0, 9, 9, 9, 0, 5, 8};
+		return _newCharSkillsLen;
+	}
+
 	const char *COMBAT_DETAILS() {
 		return "\r\f00\x3""c\v000\t000\x2%s%s%s\x1"; // "\r\f00\x3""c\v000\t000\x2%s%s%s\x1"
 	}
