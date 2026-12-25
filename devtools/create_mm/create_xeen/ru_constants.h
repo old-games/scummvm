@@ -1572,8 +1572,9 @@ public:
 
 	const int *NEW_CHAR_SKILLS_LEN() {
 		// The English lengths cut the Russian names: "Крестоно", "Воровств", "Чувство н".
-		// Whole names, except "Чутьё направления", which is too wide (as "Direction")
-		static const int _newCharSkillsLen[] = {9, 11, 0, 0, 9, 9, 9, 0, 5, 8};
+		// As in the Russian DOS World of Xeen: whole names, except "Чутьё направления",
+		// which is too wide and is shown as "Чутьё направ"
+		static const int _newCharSkillsLen[] = {11, 11, 0, 0, 12, 9, 9, 0, 12, 11};
 		return _newCharSkillsLen;
 	}
 
