@@ -1860,12 +1860,18 @@ public:
 	}
 
 	const char *WORLD_CONGRATULATIONS2() {
-		return "\n\n\n\n\n\n"
-			   "But wait... there's more!\n"
-			   "\n\n"
-			   "Include the message\n"
-			   "\"%s\"\n"
-			   "with your final score and receive a special bonus.";
+		return "\n\n\n\n\n" // "\n\n\n\n\n"
+		       "\x88 \xA5\xE9\xF1 \xAA\xAE\xA5-\xE7\xE2\xAE...\n" // "И ещё кое-что...\n"
+		       "\n" // "\n"
+		       "\x8D\xA0\xAF\xA8\xE8\xA8\xE2\xA5\n" // "Напишите\n"
+		       "\"\x8A\xAE\xA4: %s!\"\n" // "\"Код: %s!\"\n"
+		       "\xAF\xAE\xAB\xEC\xA7\xAE\xA2\xA0\xE2\xA5\xAB\xEE Dimouse\n" // "пользователю Dimouse\n"
+		       "\xAD\xA0 \xE1\xA0\xA9\xE2\xA5 old-games.ru\n" // "на сайте old-games.ru\n"
+		       "\xA4\xAB\xEF \xA2\xAD\xA5\xE1\xA5\xAD\xA8\xEF \xA2 \xE1\xAF\xA8\xE1\xAE\xAA\n" // "для внесения в список\n"
+		       "\xA3\xA5\xE0\xAE\xA5\xA2 \xA8\xA3\xE0\xEB \xA8, \xA4\xAB\xEF\n" // "героев игры и, для\n"
+		       "\xAF\xA5\xE0\xA2\xEB\xE5 \xE1\xE7\xA0\xE1\xE2\xAB\xA8\xA2\xE7\xA8\xAA\xAE\xA2 -\n" // "первых счастливчиков -\n"
+		       "\xAF\xAE\xAB\xE3\xE7\xA5\xAD\xA8\xEF \xAE\xE1\xAE\xA1\xAE\xA3\xAE\n" // "получения особого\n"
+		       "\xAF\xE0\xA8\xA7\xA0!"; // "приза!";
 	}
 
 	const char *CLOUDS_CONGRATULATIONS1() {
@@ -1878,7 +1884,7 @@ public:
 
 	const char **GOOBER() {
 		static const char *_goober[] = {
-			"", "I am a Goober!", "I am a Super Goober!"
+			"", "\x9F \x83\xA5\xE0\xAE\xA9", "\x9F \x91\xE3\xAF\xA5\xE0-\x83\xA5\xE0\xAE\xA9" // "", "Я Герой", "Я Супер-Герой"
 		};
 		return _goober;
 	}
