@@ -257,7 +257,7 @@ static const MightAndMagicGameDescription GAME_DESCRIPTIONS[] = {
 		{
 			"cloudsofxeen",
 			nullptr,
-			AD_ENTRY1s("xeen.cc", "b05c003d1032fd6e898ba0e22248a4a8", 13418174),
+			AD_ENTRY1s("xeen.cc", "36682c677bb93fcb8029c298d3a65efc", 13418134),
 			Common::RU_RUS,
 			Common::kPlatformDOS,
 			ADGF_NO_FLAGS,
@@ -272,7 +272,7 @@ static const MightAndMagicGameDescription GAME_DESCRIPTIONS[] = {
 		{
 			"darksideofxeen",
 			nullptr,
-			AD_ENTRY1s("dark.cc", "df9377c58140bea3e21e9099b7ab9158", 11260666),
+			AD_ENTRY1s("dark.cc", "1b7628dee57d0773c2c1a12927556c71", 11260570),
 			Common::RU_RUS,
 			Common::kPlatformDOS,
 			ADGF_NO_FLAGS,
@@ -287,8 +287,8 @@ static const MightAndMagicGameDescription GAME_DESCRIPTIONS[] = {
 		{
 			"worldofxeen",
 			nullptr,
-			AD_ENTRY2s("dark.cc", "df9377c58140bea3e21e9099b7ab9158", 11260666,
-					   "xeen.cc", "b05c003d1032fd6e898ba0e22248a4a8", 13418174),
+			AD_ENTRY2s("dark.cc", "1b7628dee57d0773c2c1a12927556c71", 11260570,
+					   "xeen.cc", "36682c677bb93fcb8029c298d3a65efc", 13418134),
 			Common::RU_RUS,
 			Common::kPlatformDOS,
 			ADGF_NO_FLAGS,
