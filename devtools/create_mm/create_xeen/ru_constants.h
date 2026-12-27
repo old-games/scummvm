@@ -572,7 +572,7 @@ public:
 		return "\r\x3""c\x8E\xA1\xE3\xE7\xA5\xAD\xA8\xA5\n"						// "\r\x3""cОбучение\n"
 			   "\n"                                                             // "\n"
 			   "%s\x3""l\v090\t000\x87\xAE\xAB\x3""r\t000%s\x2\x3""c\v122\t025" // "%s\x3""l\v090\t000Зол\x3""r\t000%s\x2\x3""c\v122\t025"
-			   "\f37\x8E\fd\xA1\xE3\xE7\xA5\xAD\xA8\xA5\t060ESC\x1";            // "\f37О\fdбучение\t060ESC\x1";
+			   "\x8E\xA1\f37\xE3\fd\xE7\xA5\xAD\xA8\xA5\t060ESC\x1";            // "Об\f37у\fdчение\t060ESC\x1";
 	}
 
 	const char *GOLD_GEMS() {
@@ -963,11 +963,11 @@ public:
 	}
 
 	const char *BTN_EQUIP() {
-		return "\f37\x8D\fd\xA0\xA4"; // "\f37Н\fdад"
+		return "\x8D\f37\xA0\fd\xA4"; // "Н\f37а\fdд"
 	}
 
 	const char *BTN_REMOVE() {
-		return "\f37\x91\fd\xAD\xEF\xE2\xEC"; // "\f37С\fdнять"
+		return "\x91\xAD\f37\xEF\fd\xE2\xEC"; // "Сн\f37я\fdть"
 	}
 
 	const char *BTN_DISCARD() {
@@ -979,11 +979,11 @@ public:
 	}
 
 	const char *BTN_ENCHANT() {
-		return "\x87\fd\xA0\xE7\xA0\xE0"; // "З\fdачар"
+		return "\fd\x87\f37\xA0\fd\xE7\xA0\xE0"; // "\fdЗ\f37а\fdчар"
 	}
 
 	const char *BTN_RECHARGE() {
-		return "\x8F\fd\xA5\xE0\xA5\xA7\xE0"; // "П\fdерезр"
+		return "\fd\x87\xA0\xE0\f37\xEF\fd\xA4"; // "\fdЗар\f37я\fdд"
 	}
 
 	const char *BTN_GOLD() {
@@ -1776,8 +1776,8 @@ public:
 
 	const char *CONTROL_PANEL_TEXT() {
 		return "\x1\f00\x3""c\v000\t000\x8F\xA0\xAD\xA5\xAB\xEC \xE3\xAF\xE0\xA0\xA2\xAB\xA5\xAD\xA8\xEF\x3""r" // "\x1\f00\x3""c\v000\t000Панель управления\x3""r"
-			   "\v022\t045\f06\x87\fd\xA0\xA3\xE0:\t124\x87\xA2\f06\xE3\fd\xAA:"                                // "\v022\t045\f06З\fdагр:\t124Зв\f06у\fdк:"
-			   "\v041\t045\f06\x91\fd\xAE\xE5\xE0:\t124\f06\x8C\fd\xE3\xA7.:"									// "\v041\t045\f06С\fdохр:\t124М\fdуз.:
+			   "\v022\t045\f06\x87\fd\xA0\xA3\xE0:\t124\x87\xA2\xE3\f06\xAA\fd\xA8:"                            // "\v022\t045\f06З\fdагр:\t124Зву\f06к\fdи:"
+			   "\v041\t045\x87\f06\xA0\fd\xAF\xA8\xE1\xEC\t124\f06\x8C\fd\xE3\xA7:"                         // "\v041\t045З\f06а\fdпись\t124\f06М\fdуз:"
 			   "\v060\t045\f06\x82\fd\xEB\xE5\xAE\xA4"                                                          // "\v060\t045\f06В\fdыход"
 			   "\v080\t084\f06\x8F\fd\xAE\xAC\xAE\xE9\xEC %s\t137\x8C\xA0\xA3\xA0\t000\x1";                     // "\v080\t084\f06П\fdомощь %s\t137Мага\t000\x1";
 	}
@@ -1785,8 +1785,8 @@ public:
 	const char *CONTROL_PANEL_BUTTONS() {
 		return "\x3""c\f11"			               // "\x3""c\f11"
 			   "\v022\t062\xA8\xA3\xE0\xE3\t141%s" // "\v022\t062игру\t141%s"
-			   "\v041\t062\xA8\xA3\xE0\xE3\t141%s" // "\v041\t062игру\t141%s"
-			   "\v060\t062DOS"                     // "\v060\t062DOS"
+			   "\v041\t062\xA8\xA3\xE0\xEB\t141%s" // "\v041\t062игры\t141%s"
+			   "\v060\t062\x84\x8E\x91"            // "\v060\t062ДОС"
 			   "\v079\t102\x8C\xE0.\fd";           // "\v079\t102Мр.\fd";
 	}
 
@@ -2421,10 +2421,10 @@ public:
 
 		class RU_DialogsControlPanel : public DialogsControlPanel {
 		public:
-			int KEY_FXON()     { return Common::KEYCODE_e; }
+			int KEY_FXON()     { return Common::KEYCODE_r; }
 			int KEY_MUSICON()  { return Common::KEYCODE_v; }
 			int KEY_LOAD()     { return Common::KEYCODE_p; }
-			int KEY_SAVE()     { return Common::KEYCODE_c; }
+			int KEY_SAVE()     { return Common::KEYCODE_f; }
 			int KEY_QUIT()     { return Common::KEYCODE_d; }
 			int KEY_MRWIZARD() { return Common::KEYCODE_g; }
 		};
@@ -2466,17 +2466,17 @@ public:
 			int KEY_ARMOR()     { return Common::KEYCODE_COMMA; }
 			int KEY_ACCESSORY() { return Common::KEYCODE_e; }
 			int KEY_MISC()      { return Common::KEYCODE_h; }
-			int KEY_ENCHANT()   { return Common::KEYCODE_p; }
+			int KEY_ENCHANT()   { return Common::KEYCODE_f; }
 			int KEY_USE()       { return Common::KEYCODE_b; }
 			int KEY_BUY()       { return Common::KEYCODE_r; }
 			int KEY_SELL()      { return Common::KEYCODE_g; }
 			int KEY_IDENTIFY()  { return Common::KEYCODE_j; }
 			int KEY_FIX()       { return Common::KEYCODE_x; }
-			int KEY_EQUIP()     { return Common::KEYCODE_y; }
-			int KEY_REM()       { return Common::KEYCODE_c; }
+			int KEY_EQUIP()     { return Common::KEYCODE_f; }
+			int KEY_REM()       { return Common::KEYCODE_z; }
 			int KEY_DISC()      { return Common::KEYCODE_d; }
 			int KEY_QUEST()     { return Common::KEYCODE_p; }
-			int KEY_RECHRG()    { return Common::KEYCODE_g; }
+			int KEY_RECHRG()    { return Common::KEYCODE_z; }
 			int KEY_GOLD()      { return Common::KEYCODE_p; }
 		};
 		RU_DialogsItems *dialogsItems() {
@@ -2549,7 +2549,7 @@ public:
 			int KEY_HEAL()       { return Common::KEYCODE_k; }
 			int KEY_DONATION()   { return Common::KEYCODE_l; }
 			int KEY_UNCURSE()    { return Common::KEYCODE_c; }
-			int KEY_TRAIN()      { return Common::KEYCODE_j; }
+			int KEY_TRAIN()      { return Common::KEYCODE_e; }
 		};
 		RU_Locations *locations() {
 			if (!_l) _l = new RU_Locations();
