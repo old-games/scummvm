@@ -20,6 +20,7 @@
  */
 
 #include "common/scummsys.h"
+#include "common/keyboard.h"
 #include "mm/xeen/resources.h"
 #include "mm/xeen/files.h"
 #include "mm/xeen/xeen.h"
@@ -525,6 +526,37 @@ void Resources::loadData() {
 	keys.syncNumber(KeyConstants.CloudsOfXeenMenu.KEY_LOAD_GAME);
 	keys.syncNumber(KeyConstants.CloudsOfXeenMenu.KEY_SHOW_CREDITS);
 	keys.syncNumber(KeyConstants.CloudsOfXeenMenu.KEY_VIEW_ENDGAME);
+
+	if (g_vm->getLanguage() == Common::RU_RUS && g_vm->getGameID() == GType_Clouds)
+		loadRussianCloudsHotkeys();
+}
+
+void Resources::loadRussianCloudsHotkeys() {
+	// The Russian World of Xeen and Darkside highlight Н[а]д, Сн[я]ть, З[а]чар, Зар[я]д,
+	// Об[у]чение, Зву[к]и and З[а]пись, while the Russian Clouds of Xeen keeps the
+	// first letters and its own control panel wording. The keys are the ones under
+	// these Russian letters on the Russian keyboard layout
+	TRAINING_TEXT = "\r\x3""c\x8E\xA1\xE3\xE7\xA5\xAD\xA8\xA5\n"         // "\r\x3""cОбучение\n"
+		"\n"                                                             // "\n"
+		"%s\x3""l\v090\t000\x87\xAE\xAB\x3""r\t000%s\x2\x3""c\v122\t025" // "%s\x3""l\v090\t000Зол\x3""r\t000%s\x2\x3""c\v122\t025"
+		"\f37\x8E\fd\xA1\xE3\xE7\xA5\xAD\xA8\xA5\t060ESC\x1";            // "\f37О\fdбучение\t060ESC\x1"
+	BTN_EQUIP = "\f37\x8D\fd\xA0\xA4";                                   // "\f37Н\fdад"
+	BTN_REMOVE = "\f37\x91\fd\xAD\xEF\xE2\xEC";                          // "\f37С\fdнять"
+	BTN_ENCHANT = "\x87\fd\xA0\xE7\xA0\xE0";                             // "З\fdачар"
+	BTN_RECHARGE = "\x8F\fd\xA5\xE0\xA5\xA7\xE0";                        // "П\fdерезр"
+	CONTROL_PANEL_TEXT = "\x1\f00\x3""c\v000\t000\x8F\xA0\xAD\xA5\xAB\xEC \xE3\xAF\xE0\xA0\xA2\xAB\xA5\xAD\xA8\xEF\x3""r" // "\x1\f00\x3""c\v000\t000Панель управления\x3""r"
+		"\v022\t045\f06\x87\fd\xA0\xA3\xE0:\t124\x87\xA2\f06\xE3\fd\xAA:"                // "\v022\t045\f06З\fdагр:\t124Зв\f06у\fdк:"
+		"\v041\t045\f06\x91\fd\xAE\xE5\xE0:\t124\f06\x8C\fd\xE3\xA7.:"                   // "\v041\t045\f06С\fdохр:\t124\f06М\fdуз.:"
+		"\v060\t045\f06\x82\fd\xEB\xE5\xAE\xA4"                                          // "\v060\t045\f06В\fdыход"
+		"\v080\t084\f06\x8F\fd\xAE\xAC\xAE\xE9\xEC %s\t137\x8C\xA0\xA3\xA0\t000\x1";     // "\v080\t084\f06П\fdомощь %s\t137Мага\t000\x1"
+
+	KeyConstants.DialogsItems.KEY_EQUIP = Common::KEYCODE_y;          // Н
+	KeyConstants.DialogsItems.KEY_REM = Common::KEYCODE_c;            // С
+	KeyConstants.DialogsItems.KEY_ENCHANT = Common::KEYCODE_p;        // З
+	KeyConstants.DialogsItems.KEY_RECHRG = Common::KEYCODE_g;         // П
+	KeyConstants.Locations.KEY_TRAIN = Common::KEYCODE_j;             // О
+	KeyConstants.DialogsControlPanel.KEY_FXON = Common::KEYCODE_e;    // У
+	KeyConstants.DialogsControlPanel.KEY_SAVE = Common::KEYCODE_c;    // С
 }
 
 } // End of namespace Xeen

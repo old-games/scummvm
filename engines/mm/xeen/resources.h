@@ -120,6 +120,12 @@ private:
 	 * shipped with ScummVM
 	 */
 	void loadData();
+
+	/**
+	 * Switches to the button labels and hotkeys of the Russian Clouds of Xeen. The
+	 * engine data has the Russian World of Xeen ones, which highlight other letters
+	 */
+	void loadRussianCloudsHotkeys();
 public:
 	SpriteResource _globalSprites;
 	SpriteResource _logoSprites;
