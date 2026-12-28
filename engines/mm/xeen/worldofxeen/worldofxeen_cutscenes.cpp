@@ -691,12 +691,16 @@ void WorldOfXeenCutscenes::setSubtitle2(const Common::String &msg) {
 	Windows &windows = *_vm->_windows;
 	Window &w = windows[28];
 
+	// The original uses the same window heights as setSubtitle, which go past the
+	// bottom of the screen. Cutting the window at the screen height left no room for a
+	// second line inside the window's 8 pixel border after a leading newline, so the
+	// rest of a longer line was lost. Let the text area reach the screen bottom instead
 	const char *const FORMAT1 = "\v000\t000\f05\x3""c%s";
-	w.setBounds(Common::Rect(2, 157, SCREEN_WIDTH, SCREEN_HEIGHT - 2));
+	w.setBounds(Common::Rect(2, 157, SCREEN_WIDTH, SCREEN_HEIGHT + 8));
 	w.writeString(Common::String::format(FORMAT1, msg.c_str()));
 
 	const char *const FORMAT2 = "\v000\t000\f11\x3""c%s";
-	w.setBounds(Common::Rect(1, 156, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 4));
+	w.setBounds(Common::Rect(1, 156, SCREEN_WIDTH - 1, SCREEN_HEIGHT + 8));
 	w.writeString(Common::String::format(FORMAT2, msg.c_str()));
 }
 
