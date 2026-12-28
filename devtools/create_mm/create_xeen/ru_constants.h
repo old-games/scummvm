@@ -579,7 +579,7 @@ public:
 		return "\x3""c\v000\t000%s\x3""l\n"																					 // "\x3""c\v000\t000%s\x3""l\n"
 			   "\n"																											 // "\n"
 			   "\x87\xAE\xAB\x3""r\t000%s\x3""l\n"																			 // "Зол\x3""r\t000%s\x3""l\n"
-			   "\x91\xAC\xE6\x3""r\t000%s\x2\x3""c\v096\t013\f37\x91\fd\xAC\xE6\t035\f37\x87\fd\xAE\xAB\t067ESC\x1"; // "Смц\x3""r\t000%s\x2\x3""c\v096\t013\f37С\fdмц\t035\f37З\fdол\t067ESC\x1";
+			   "\x91\xAC\xE6\x3""r\t000%s\x2\x3""c\v096\t013\f37\x91\fd\xAC\xE6\t040\f37\x87\fd\xAE\xAB\t067ESC\x1"; // "Смц\x3""r\t000%s\x2\x3""c\v096\t013\f37С\fdмц\t040\f37З\fdол\t067ESC\x1";
 	}
 
 	const char *GOLD_GEMS_2() {
