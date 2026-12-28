@@ -207,8 +207,12 @@ Common::KeyState Input::waitForKey(const Common::String &msg) {
 	intf._upDoorText = false;
 	intf._tillMove = 0;
 
+	// Locations show their scene in place of the 3D view, so don't draw the view over
+	// it there. The bank doesn't set MODE_INTERACTIVE7 as the guild and tavern do, so
+	// the scene was replaced with the street while entering an amount
 	bool flag = !_vm->_startupWindowActive && !windows[25]._enabled
-		&& _vm->_mode != MODE_FF && _vm->_mode != MODE_INTERACTIVE7;
+		&& _vm->_mode != MODE_FF && _vm->_mode != MODE_INTERACTIVE7
+		&& !_vm->_locations->isActive();
 
 	PendingEvent pe;
 	while (!_vm->shouldExit()) {
