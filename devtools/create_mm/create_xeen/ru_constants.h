@@ -797,7 +797,9 @@ public:
 			   "\x3""l\t131\f15%u\fd\t196\f15%u %s\fd"
 			   "\x3""r\t053\v120\f%02u%u\fd\t103\f%02u%u\fd"
 			   "\x3""l\t131\f15%u\fd\t196\f%02u%s\fd"
-			   "\t245%s%s%s%s\fd";
+			   // The party spell pluses in the reduced font: four full-size ones
+			   // would run into "Выход" after the long "Хорошее"
+			   "\t245\x2%s%s%s%s\x1\fd";
 	}
 
 	const char **DAYS() {
