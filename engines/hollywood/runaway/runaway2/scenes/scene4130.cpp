@@ -43,17 +43,17 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kCaseKey, 6, 321, nullptr},
+	{kCaseKey, 6, 321, "OPEN GLASS CASE"},
 	{kTrident, 6, 325, nullptr},
 	{kSaw, 6, 325, nullptr},
-	{kCaseKey, 8, 321, nullptr},
+	{kCaseKey, 8, 321, "OPEN GLASS CASE"},
 	{kTrident, 8, 325, nullptr},
 	{kSaw, 8, 325, nullptr},
 	{kTube, 9, 322, nullptr},
 	{kTubes, 9, 323, nullptr},
-	{kHose, 9, 324, nullptr},
-	{kJugs, 9, 326, nullptr},
-	{kJugs, 10, 327, nullptr}
+	{kHose, 9, 324, "CONNECT MAKESHIFT HOSE ONTO FIRE HYDRANT"},
+	{kJugs, 9, 326, "FILL THE WINE JUGS WITH WATER"},
+	{kJugs, 10, 327, "RETURN THE WINE JUGS TO CAMILLE"}
 };
 
 const Response kResponses[] = {
@@ -223,8 +223,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 
 } // End of anonymous namespace
 
-const Hotspot kDoorToHall = {"DOOR", {275, 440}, {207, 397}, 301, 302, 1, 0, 4, 4, "RETURN TO THE HALLWAY"};
-const Hotspot kDoorToTank = {"DOOR", {718, 332}, {718, 304}, 303, 304, 1, 0, 4, 4, "GO TO THE CARGO AREA"};
+const Hotspot kDoorToHall = {"DOOR", {275, 440}, {207, 397}, 301, 302, 1, 0, 4, 4, "GO TOWARDS THE BOW"};
+const Hotspot kDoorToTank = {"DOOR", {718, 332}, {718, 304}, 303, 304, 1, 0, 4, 4, "GO TO THE CARGO HOLD"};
 
 const Room kScene4130 = {
 	kStairwell, 1024, 600, 40, {0, 0, 0, 0},
@@ -350,6 +350,7 @@ void RunawayEngine::advanceCamille() {
 	} else if (_npcFrame > 49) {
 		--_npcFrame;
 	}
+	_npcBlink = !_npcBlink && _npcFrame == 55 && _animation != 15 && !randomVariant(15);
 }
 
 void RunawayEngine::drawStairwell() {
@@ -368,7 +369,7 @@ void RunawayEngine::drawStairwell() {
 	if (anim == 15)
 		drawGraphic(15, frame);
 	else if (!flag(kCamilleAway))
-		drawGraphic(15, _npcSpeaking && _speechColor == kCamilleColor ? 55 + mouth : _npcFrame);
+		drawTalkingPose(15, _npcFrame, _speechColor == kCamilleColor ? mouth : 0, _npcBlink);
 
 	// Brian stays on the steps through the menu and the entire conversation.
 	if (_seatedFrame && (!_animation || anim == 15))

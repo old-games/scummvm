@@ -66,6 +66,11 @@ void RunawayEngine::updateChapterThree(uint elapsed) {
 		return;
 
 	if (_room->id == kColiseum) {
+		// Tarantula's lip-sync frames also update her eyes, independently of her idle animation.
+		if ((_speechIndex >= 0 && _speechColor == 28) || (_backgroundLine >= 0 && _backgroundColor == 28)) {
+			for (uint tick = _roomTime % 50; tick < elapsed; tick += 50)
+				_npcBlink = !_npcBlink && !randomVariant(25);
+		}
 		// Tarantula walks at 60 ms per frame, the soldiers at 80 ms.
 		for (uint tick = _roomTime % 60; tick < elapsed; tick += 60)
 			advanceTarantula();
@@ -239,6 +244,18 @@ void RunawayEngine::walkToChapterThreeHotspot(byte id, uint action, int approach
 		walk(spot.approach, facing, true);
 	else
 		walk(_position, approach < 0 ? 0xff : runawayFacingTo(_position, lookAt), true);
+}
+
+const char *RunawayEngine::chapterThreeItemCaption(byte id) const {
+	if (_room->id == kTemple && id == 4 && _selected == kDuctTape) {
+		if (flag(kCameraLoop))
+			return "STRENGTHEN THE ATTACHMENT BETWEEN THE CAMERAS";
+		if (flag(kPlannedLoop))
+			return "ATTACH BOTH CAMERAS TO EACH OTHER WITH DUCT TAPE";
+	}
+	if (_room->id == kStatueMouth && id == 3 && _selected == kStrongBag && flag(kLiftedHat) && !flag(kCaughtSpider))
+		return "PUT THE SPIDER UNDER THE HAT INTO THE BAG";
+	return nullptr;
 }
 
 const char *RunawayEngine::chapterThreeCaption(byte id, bool use) const {
