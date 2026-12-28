@@ -269,6 +269,52 @@ static const MightAndMagicGameDescription GAME_DESCRIPTIONS[] = {
 	},
 
 	{
+		// Clouds of Xeen, Russian fan-translation (same xeen.cc as in World of Xeen)
+		{
+			"cloudsofxeen",
+			nullptr,
+			AD_ENTRY1s("xeen.cc", "36682c677bb93fcb8029c298d3a65efc", 13418134),
+			Common::RU_RUS,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO_XEEN
+		},
+		GType_Clouds,
+		0
+	},
+
+	{
+		// Darkside of Xeen, Russian fan-translation (same dark.cc as in World of Xeen)
+		{
+			"darksideofxeen",
+			nullptr,
+			AD_ENTRY1s("dark.cc", "1b7628dee57d0773c2c1a12927556c71", 11260570),
+			Common::RU_RUS,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO_XEEN
+		},
+		GType_DarkSide,
+		0
+	},
+
+	{
+		// World of Xeen, Russian fan-translation
+		{
+			"worldofxeen",
+			nullptr,
+			AD_ENTRY2s("dark.cc", "1b7628dee57d0773c2c1a12927556c71", 11260570,
+					   "xeen.cc", "36682c677bb93fcb8029c298d3a65efc", 13418134),
+			Common::RU_RUS,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO_XEEN
+		},
+		GType_WorldOfXeen,
+		0
+	},
+
+	{
 		// Clouds of Xeen (Chinese)
 		{
 			"cloudsofxeen",

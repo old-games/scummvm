@@ -57,6 +57,12 @@ private:
 
 	void updatePalette(const byte *pal, int start, int count16);
 public:
+	/**
+	 * True when the last scroll animation left the scroll rolled up (Clouds
+	 * of Xeen), so that it isn't rolled up a second time
+	 */
+	bool _scrollRolledUp;
+public:
 	Screen(XeenEngine *vm);
 	~Screen() override {
 	}

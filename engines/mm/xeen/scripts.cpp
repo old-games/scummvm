@@ -1410,7 +1410,7 @@ bool Scripts::cmdDisplayLarge(ParamsIterator &params) {
 
 bool Scripts::cmdExchObj(ParamsIterator &params) {
 	int id1 = params.readByte(), id2 = params.readByte();
-	auto objects = _vm->_map->_mobData._objects;
+	auto &objects = _vm->_map->_mobData._objects;
 	Common::Point empty(-1, -1);
 
 	// WORKAROUND: In Swords of Xeen, there's an invalid indexing for a chest.

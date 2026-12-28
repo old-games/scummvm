@@ -788,7 +788,7 @@ const int LangConstants::ITEM_RESTRICTIONS[86] = {
 };
 
 const int LangConstants::NEW_CHAR_SKILLS[10] = { 1, 5, -1, -1, 4, 0, 0, -1, 6, 11 };
-const int LangConstants::NEW_CHAR_SKILLS_LEN[10] = { 11, 8, 0, 0, 12, 8, 8, 0, 9, 11 };
+const int LangConstants::DEFAULT_NEW_CHAR_SKILLS_LEN[10] = { 11, 8, 0, 0, 12, 8, 8, 0, 9, 11 };
 const int LangConstants::NEW_CHAR_RACE_SKILLS[10] = { 14, -1, 17, 16, -1, 0, 0, 0, 0, 0 };
 
 const int LangConstants::RACE_MAGIC_RESISTENCES[5] = { 7, 5, 20, 0, 0 };
@@ -1127,7 +1127,7 @@ void LangConstants::writeConstants(Common::String num) {
 	file.syncString(EXCHANGE_ATTR_WITH());
 	file.syncNumbers((const int *)NEW_CHAR_SKILLS, 10);
 	file.syncNumbers((const int *)NEW_CHAR_SKILLS_OFFSET(), 10);
-	file.syncNumbers((const int *)NEW_CHAR_SKILLS_LEN, 10);
+	file.syncNumbers((const int *)NEW_CHAR_SKILLS_LEN(), 10);
 	file.syncNumbers((const int *)NEW_CHAR_RACE_SKILLS, 10);
 	file.syncNumbers((const int *)RACE_MAGIC_RESISTENCES, 5);
 	file.syncNumbers((const int *)RACE_FIRE_RESISTENCES, 5);
