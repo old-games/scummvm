@@ -121,7 +121,7 @@ bool RunawayEngine::loadWalkMap(const Room &room) {
 		_archive.readVariableChunk(routes, _routes));
 }
 
-void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
+void RunawayEngine::enter(SceneId id, Common::Point position, byte facing, bool startAmbience) {
 	if (!running())
 		return;
 	const Room *room = _demo && id == kBedroom ? &kDemoBedroom : findRoom(id);
@@ -149,6 +149,8 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 		_music.stop();
 	stopFightDialogue();
 	stopAmbientSpeech();
+	_quicklePhase = kQuiet;
+	_quickleFrame = 0;
 	if (!stayOutside && !stayInCrypt)
 		_musicCue.stop();
 	if (changeScore || id / 1000 != _state.room / 1000 || id == kSession || (!_demo && id / 1000 == 2)) {
@@ -156,7 +158,7 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 			channel.stop();
 	}
 	_state.room = id;
-	if (!stayInCrypt)
+	if (startAmbience && !stayInCrypt)
 		updateAmbience();
 	_state.position = position;
 	_state.facing = facing;
@@ -168,6 +170,8 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 		setCameraX(position.x - kWidth / 2);
 	_idleFrame = _idleWait = 0;
 	_npcFrame = _actorTime = 0;
+	if (id == kCamp)
+		_npcFrame = 56;
 	if (id == kGrave)
 		_ravenDelay = _random.getRandomNumberRng(16, 34) * 12;
 	if (id == kWorkshop) {
@@ -194,7 +198,11 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_radiatorAction = _scalesAction = _pokerTableAction = 0;
 	_markerActions = 0;
 	_photoBoardAction = _demo || (!_state.flags[kCasinoUnlocked] && _state.flags[kUsedPhotoBoard] == 1);
-	_officeDelay = 0;
+	if (id == kOffice) {
+		_officeCoffee = _random.getRandomNumberRng(21, 49) * 1000;
+		_officeTurn = _random.getRandomNumberRng(16, 74) * 1000;
+		_officeSequence = _officeStep = _officePause = _officeIdle = 0;
+	}
 }
 
 void RunawayEngine::setCameraX(int x) {
@@ -494,14 +502,14 @@ void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech,
 	walkSegment(map, target, facing, speech);
 }
 
-void RunawayEngine::walkSegment(const RunawayWalkMap &map, Common::Point target, byte facing, uint32 speech) {
+void RunawayEngine::walkSegment(const RunawayWalkMap &map, Common::Point target, byte facing, uint32 speech, bool npc) {
 	_walk.reset(_state.position);
 	_walk.findPath(map, target);
 	for (RunawayWalkWaypoint &waypoint : _walk.waypoints())
 		waypoint.scale = playerScale(waypoint.position);
 	_walk.start(_state.facing, facing, playerScale(_state.position), RunawayWalkPath::kTurtle);
 	if (speech)
-		speak(speech);
+		speak(speech, npc);
 	while (running() && _walk.active()) {
 		if (poll(false))
 			_walk.finish(_state.position, _state.facing);
@@ -576,6 +584,8 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 		right = left + i;
 	}
 	const byte spot = _maps[256 + color];
+	if (_state.room == kOffice && spot == 3 && _npcFrame >= 56 && _npcFrame < 75)
+		return 0;
 	if (isChapter1(_state.room))
 		return chapter1Spot(spot);
 	if (_state.room == kCabinInterior && (_maps[color] == (_camera.y ? 18 : 17) ||
@@ -614,12 +624,8 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 		if (spot == 5 && (hasItem(kTube) || _state.flags[kVacuumState]))
 			return 8;
 	}
-	if (_state.room == kTent) {
-		if (spot == 8)
-			return 0;
-		if (spot == 5 && _state.flags[kGrenadeUSB])
-			return 4;
-	}
+	if (_state.room == kTent && spot == 8)
+		return 0;
 	if (_state.room == kLadder) {
 		if (_camera.y && spot >= 7)
 			return 0;
@@ -682,8 +688,8 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 			return 0;
 		if (spot == 9 && (!_state.flags[kChapter6Phase] || _state.flags[kTakenFunnel]))
 			return 0;
-		if (spot == 4 && (!_state.flags[kMarkedScarf] || _state.flags[kChapter6Phase]))
-			return 2;
+		if (spot == 4 && (!_state.flags[kMarkedScarf] || hasItem(kIron)))
+			return 0;
 		if (spot == 6 && (!_state.flags[kBucketOnWindow] || _state.flags[kChapter6Phase]))
 			return 1;
 	}
@@ -881,7 +887,7 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 
 	const byte item = _held;
 	_held = 0;
-	if (_state.room == kWorkshop && _ambientLine >= 0)
+	if (_ambientLine >= 0 && (_state.room == kWorkshop || (_state.room == kCorridor && _quicklePhase == kQuiet)))
 		stopAmbientSpeech();
 	if (_bank == 1 && canAskForDonation(spot, item)) {
 		// The collection basket has replies about both Gina and the recipient.
@@ -891,13 +897,15 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 			inventoryLine(55, _random.getRandomBit());
 		return;
 	}
-	if (!item && isVentilationFan(_state.room, spot)) {
-		fanAction(verb);
-		return;
-	}
+	if (_state.room == kOffice)
+		_officeIdle = 0;
 	if (_bank == 2 && item == kKurganBody && !(_state.room == kOffice && spot == 2) && _state.room != kTelevision) {
 		inventoryLine(88, _state.flags[kTriedChecklist] ? _random.getRandomNumber(3) : 0);
 		_state.flags[kTriedChecklist] = 1;
+		return;
+	}
+	if (isVentilationFan(_state.room, spot)) {
+		fanAction(verb, item);
 		return;
 	}
 	switch (_state.room) {
@@ -1037,6 +1045,7 @@ void RunawayEngine::drawActor() {
 			 (_state.room == kChapel && ((_animation == 10 && _frame == 12) ||
 			  (_animation == 14 && (_frame == 11 || _frame == 35 || _frame == 59)))) ||
 			 (_state.room == kWorkshop && _animation == 16 && _frame == 14) ||
+			 (_state.room == kRecreation && _animation == 26 && _frame == 6) ||
 			 (_state.room == kBedroom && ((_animation == 14 && _frame == 59) || _animation == 16)) ||
 			 (_state.room == kCabinExterior && _animation == 17 && _frame == 11) ||
 			 (_state.room == kCabinBedroom && _animation == 9 && _frame == 29) ||

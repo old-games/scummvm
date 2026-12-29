@@ -255,11 +255,24 @@ void RunawayEngine::advanceScene(uint elapsed) {
 			_actorTime -= frameTime;
 			if (_state.room == kSheriff)
 				advanceSheriff();
+			else if (_state.room == kPalmer)
+				advancePalmerDialogue();
 			else if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
 				advancePlayerIdle();
-			if (_state.room == kAwning)
+			if (_state.room == kSession)
+				advanceSession();
+			else if (_state.room == kCamp)
+				advanceOConnor();
+			else if (_state.room == kAwning)
 				advanceBull();
-			else if (_state.room == kGoldenChicken) {
+			else if (_state.room == kScaffold && _camera.y && _animation < 0)
+				advanceJonah();
+			else if (_state.room == kLadder && _animation == 8 && !_choices.empty()) {
+				if (_frame >= 51)
+					_frame = _frame == 95 ? 0 : _frame + 1;
+				else if (!_frame && !_random.getRandomNumber(399))
+					_frame = 51;
+			} else if (_state.room == kGoldenChicken) {
 				_npcFrame = (_npcFrame + 1) % 55;
 				if (_state.flags[kTestedRubble] != 2 && (_animation != 4 || _frame < 55 || _frame > 172)) {
 					if (_npcFrame == 0 || _npcFrame == 27)
