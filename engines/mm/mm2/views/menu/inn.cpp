@@ -39,6 +39,28 @@ static const char *const kTownNames[] = {
 	"Middlegate", "Atlantium", "Tundara", "Vulcania", "Sansobar"
 };
 
+uint32 Inn::keymaps() const {
+	switch (_state) {
+	case kList:
+		return KBMODE_INN;
+	case kExitPrompt:
+		return KBMODE_CONFIRM;
+	case kDetail:
+		return KBMODE_BOOK;
+	default:
+		return KBMODE_NONE;
+	}
+}
+
+bool Inn::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
+	if (_changingParty && _state == kList && msg.keycode >= Common::KEYCODE_a && msg.keycode <= Common::KEYCODE_x) {
+		Common::KeyState key = msg;
+		key.flags |= Common::KBD_CTRL;
+		return RosterMenu::msgKeypress(Graphics::Views::KeypressMessage(key));
+	}
+	return RosterMenu::msgKeypress(msg);
+}
+
 void Inn::setup(bool inGame, byte initialTown) {
 	_inGame = inGame;
 	_town = initialTown < 5 ? initialTown : 0;
@@ -68,7 +90,7 @@ void Inn::drawRoster() {
 		Common::String line;
 		line += isSelected(slot) && roster.location(slot) == _town + 1 ? (char)0x17 : ' ';
 		line += (char)('A' + i);
-		line += "- ";
+		line += (int)i == _cursor ? "> " : "- ";
 		if (roster.isVisibleAtTown(slot, _town + 1)) {
 			const byte classId = roster.record(slot)[Data::kClass];
 			const Common::String className = Data::kClassNames[MIN<uint>(classId, ARRAYSIZE(Data::kClassNames) - 1)];
@@ -88,8 +110,13 @@ void Inn::drawScreen() {
 	const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 	g_engine->getScreen()->clear(0);
 	g_engine->getScreen()->drawCharacterFrame(red);
-	g_engine->getScreen()->drawText(12, 18, "'A' - 'X' to View", color, false);
-	g_engine->getScreen()->drawText(5, 19, "(Ctrl) 'A' - 'X' to Add/Remove", color, false);
+	g_engine->getScreen()->drawCenteredText(18, _partyMode ? "'A' - 'X' to Add/Remove" : "'A' - 'X' to View", color, false);
+	const Common::String modifier = MetaEngine::partyModifierLabel();
+	if (_cursor >= 0)
+		g_engine->getScreen()->drawCenteredText(19, "Arrows to move, '.' to select", color, false);
+	else if (!_partyMode)
+		g_engine->getScreen()->drawCenteredText(19, Common::String::format("(%s) 'A' - 'X' to Add/Remove", modifier.c_str()), color, false);
+	g_engine->getScreen()->drawCenteredText(20, _partyMode ? "Enter to switch to View" : "Enter to switch to Add/Remove", color, false);
 	g_engine->getScreen()->drawText(2, 1, "Other Towns", color, false);
 	g_engine->getScreen()->drawText(2, 2, " '1' - '5'", color, false);
 	g_engine->getScreen()->drawText(31, 1, "PARTY", color, false);
@@ -126,8 +153,10 @@ void Inn::refresh() {
 }
 
 bool Inn::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	_changingParty = false;
+	_partyMode = false;
+	_cursor = -1;
 	clearInput();
-	MetaEngine::setKeybindingMode(KBMODE_MENU2_RETINN);
 	_bank = 0;
 	_state = kList;
 	redraw();
@@ -141,7 +170,6 @@ void Inn::cancelSelection() {
 }
 
 void Inn::finish(bool selected) {
-	MetaEngine::setKeybindingMode(KBMODE_MENU2);
 	g_engine->setTownEntry(_town);
 	_selectedParty = selected;
 	_finished = true;
@@ -186,6 +214,35 @@ void Inn::detailKey(int key) {
 }
 
 void Inn::listKey(int key) {
+	switch (key) {
+	case 'Y':
+		_partyMode = !_partyMode;
+		redraw();
+		return;
+	case Common::KEYCODE_UP:
+	case Common::KEYCODE_DOWN:
+	case Common::KEYCODE_LEFT:
+	case Common::KEYCODE_RIGHT:
+		if (_cursor < 0)
+			_cursor = 0;
+		else if (key == Common::KEYCODE_UP)
+			_cursor = (_cursor + 23) % 24;
+		else if (key == Common::KEYCODE_DOWN)
+			_cursor = (_cursor + 1) % 24;
+		else
+			_cursor = _cursor % 12 + (key == Common::KEYCODE_RIGHT ? 12 : 0);
+		redraw();
+		return;
+	case '.':
+		if (_cursor < 0)
+			_cursor = 0;
+		key = 'A' + _cursor;
+		break;
+	}
+
+	if (_partyMode && key >= 'A' && key <= 'X')
+		key = key - 'A' + 1;
+
 	Roster &roster = g_engine->roster();
 	const uint characterCount = countBank(0, 0x17);
 	const uint totalCount = characterCount + countBank(0x18, 0x2f);
@@ -246,7 +303,7 @@ bool Inn::tick() {
 	if (_state == kExitPrompt && isWaiting())
 		return true;
 	for (;;) {
-		const int key = takeKey(false);
+		const int key = takeKey('Y');
 		if (key < 0) {
 			if (_state == kExitPrompt)
 				stepExitCursor();
